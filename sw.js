@@ -1,6 +1,6 @@
 // Träningslogg – gör att appen startar även utan nät.
 // Höj versionen när filerna ändras, så hämtas den nya versionen.
-const CACHE = "traningslogg-v2";
+const CACHE = "traningslogg-v4";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 
 self.addEventListener("install", e => {

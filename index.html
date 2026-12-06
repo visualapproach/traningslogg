@@ -63,6 +63,7 @@ button{font:inherit;cursor:pointer}
 #tr::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--ac);border:4px solid var(--sf)}
 .msg{color:var(--mut);font-size:13px;margin-top:10px}
 .onb{margin-top:8px}.onb h2{font-size:20px;margin:0 0 8px}.onb p{margin:0 0 12px}.onbb{width:100%;padding:14px;font-size:17px;margin-bottom:4px}
+#bk{background:var(--sf);border:1px solid #f5c542;border-left:5px solid #f5c542;border-radius:12px;padding:12px;margin:0 0 12px;font-size:15px}#bk .row{margin-top:8px}#bk .go{padding:8px 14px}
 .rad{display:block;padding:6px 0;font-size:15px}.fl{display:flex;flex-direction:column;gap:4px;margin-top:10px;font-size:14px;color:var(--mut)}.fl .mi,.fl select{width:100%}
 .rb{padding:10px 14px}.ex.rep{margin-bottom:4px}.nb{margin-left:auto}.nt{margin:10px 0 0;border-style:solid;border-color:var(--ac)}.hn{color:var(--ink)}
 #rdlg{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}#rdlg[hidden]{display:none}
@@ -109,6 +110,7 @@ select{font:inherit;padding:9px 8px;border:1px solid var(--ln);border-radius:8px
 <h1>Träningslogg</h1>
 <div class="nav"><button class="on" data-view="train">Träna</button><button data-view="hist">Historik</button><button data-view="mall">Mall</button></div>
 <p class="msg" id="st" style="margin:-4px 0 10px"></p>
+<div id="bk" hidden><span id="bkt"></span><div class="row"><button class="go" data-bkgo="1">Säkerhetskopiera nu</button><button class="sm" data-bkno="1">Påminn senare</button></div></div>
 <div id="onb" hidden><div class="ex onb"><h2>Välkommen till Träningsloggen</h2><p>Börja med att importera ditt träningsschema. Det sparas sedan på den här enheten, och du kan ändra det under fliken Mall.</p>
 <button class="go onbb" data-onbpick="1">Välj schemafil</button><input type="file" id="onbfile" accept=".txt,.json,.csv,text/plain,application/json" hidden>
 <p class="msg" id="onbmsg" style="color:#c0362c"></p>
@@ -173,9 +175,16 @@ function groupOf(n){for(const g in EXDB)if(EXDB[g].includes(n))return g;return""
 function draft(){if(!S.drafts[cur]){S.drafts[cur]=S.plan[cur].e.map((e,i)=>({n:e.n,pi:i,c:e.c||"",u:e.u==="lb"?"lb":"kg",s:e.r.map((g,j)=>({g,w:sugWeight(e.n,j),r:"",ok:false}))}))}
  S.drafts[cur].forEach((x,i)=>{if(x.pi===undefined){x.pi=i;x.c=(S.plan[cur].e[i]&&S.plan[cur].e[i].c)||""}});return S.drafts[cur]}
 
-function render(){
+const DAY=864e5,BK_DAYS=14;
+function backupDue(){if(!S||!S.history.length)return null;const now=Date.now();if(S.backupSnooze&&now<S.backupSnooze)return null;
+ if(S.lastBackup){const d=Math.floor((now-S.lastBackup)/DAY);return d>=BK_DAYS?"Det var "+d+" dagar sedan din senaste säkerhetskopia.":null}
+ const first=Math.min(...S.history.map(h=>h.ts||now)),d=Math.floor((now-first)/DAY);
+ return(d>=BK_DAYS||S.history.length>=5)?"Du har inte gjort någon säkerhetskopia av din logg än.":null}
+function showBackup(){const el=$("bk");if(!el)return;const t=view==="train"?backupDue():null;el.hidden=!t;if(t)$("bkt").textContent=t+" Allt sparas bara på den här enheten, så spara gärna en kopia i Filer eller iCloud Drive."}
+function backedUp(){S.lastBackup=Date.now();S.backupSnooze=0;save();showBackup()}
+function render(){showBackup();
  const sg=suggested();
- $("sub").textContent="Föreslaget pass: "+S.plan[sg].n+" ("+S.plan[sg].d+")";
+ $("sub").textContent="Föreslaget pass: "+S.plan[sg].n+(S.plan[sg].d?" ("+S.plan[sg].d+")":"");
  $("tabs").innerHTML=S.plan.map((p,i)=>`<button class="tab${i===cur?" on":""}" data-tab="${i}"><b>${esc(p.n)}</b>${esc(p.d)}${i===sg?"<small>nästa</small>":""}</button>`).join("");
  $("list").innerHTML=draft().map((e,ei)=>`<div class="ex">${exHead(e,ei)}<p class="hint">${esc(hintFor(e.n,e.u))}</p><p class="pb">${esc(pbText(e.n,e.u))}</p><textarea class="cm" rows="1" placeholder="Kommentar, t.ex. ange vikt per sida" data-c="${ei}">${esc(e.c||"")}</textarea>`+
   e.s.map((s,si)=>`<div class="set${s.ok?" done":""}${s.ok&&recFor(ei,si)?" pr":""}"><span class="n">${si+1}</span>
@@ -324,32 +333,39 @@ function repData(per){const H=S.history.slice().sort((a,b)=>(a.ts||0)-(b.ts||0))
 function repSummary(d,per){if(!d.length)return"";const a=d[0].date,b=d[d.length-1].date,recs=[];
  d.forEach(h=>h.e.forEach(e=>{if(e.pw){const m=Math.max(...e.s.map(y=>nn(y.w)));recs.push(e.n+" "+fmt(m)+" kg")}}));
  return"Träningsrapport "+(a===b?a:a+" – "+b)+": "+d.length+" pass."+(recs.length?" Nya rekord: "+[...new Set(recs)].join(", ")+".":"")+"\nÖppna den bifogade filen i en webbläsare för att se historik och grafer."}
-function reportMain(){
- const D=JSON.parse(document.getElementById("data").textContent),$=id=>document.getElementById(id);
+function repBuild(D,hx,hm,live){
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const nn=v=>parseFloat(String(v).replace(",","."))||0,fmt=v=>(Math.round(v*100)/100).toLocaleString("sv-SE");
- const ML={w:"Max vikt (kg)",v:"Max volym per set (kg)",t:"Total volym per pass (kg)"};let hx="",hm="w";
+ const ML={w:"Max vikt (kg)",v:"Max volym per set (kg)",t:"Total volym per pass (kg)"};
  function metric(e,m){let w=0,mv=0,tv=0;e.s.forEach(y=>{const a=nn(y.w),v=a*nn(y.r);if(a>w)w=a;if(v>mv)mv=v;tv+=v});return m==="w"?w:m==="v"?mv:tv}
- function chart(name){const pts=[];D.h.forEach(h=>{const e=h.e.find(x=>x.n===name);if(e)pts.push({d:h.date,v:metric(e,hm)})});
-  if(!pts.length)return"";const W=600,H=220,L=52,R=14,T=12,B=28;let lo=Math.min(...pts.map(p=>p.v)),hi=Math.max(...pts.map(p=>p.v));if(lo===hi){lo=lo*0.9;hi=hi*1.1+1}
-  const x=i=>L+(pts.length===1?(W-L-R)/2:i*(W-L-R)/(pts.length-1)),y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));
-  const g=[lo,(lo+hi)/2,hi].map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" style="stroke:var(--ln)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" style="fill:var(--mut)">${fmt(v)}</text>`).join("");
-  const dots=pts.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.v)}" r="4" style="fill:var(--ac)"><title>${esc(p.d)}: ${fmt(p.v)} kg</title></circle>`).join("");
-  return`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">${g}<polyline points="${pts.map((p,i)=>x(i)+","+y(p.v)).join(" ")}" fill="none" style="stroke:var(--ac)" stroke-width="2.5"/>${dots}<text x="${L}" y="${H-8}" font-size="11" style="fill:var(--mut)">${esc(pts[0].d)}</text>${pts.length>1?`<text x="${W-R}" y="${H-8}" text-anchor="end" font-size="11" style="fill:var(--mut)">${esc(pts[pts.length-1].d)}</text>`:""}</svg>`}
- function render(){const ns=[...new Set(D.h.flatMap(h=>h.e.map(e=>e.n)))].sort((a,b)=>a.localeCompare(b,"sv"));if(!ns.includes(hx))hx=ns[0];
-  const recs=[];D.h.forEach(h=>h.e.forEach(e=>{if(e.pw||e.pv)recs.push(`<li><b>${esc(e.n)}</b> · ${esc(h.date)}${e.pw?` · max vikt ${fmt(Math.max(...e.s.map(y=>nn(y.w))))} kg`:""}${e.pv?` · max volym per set ${fmt(Math.max(...e.s.map(y=>nn(y.w)*nn(y.r))))} kg`:""}</li>`)}));
-  let o=`<div class="card"><div class="stats"><div><b>${D.h.length}</b>pass</div><div><b>${recs.length}</b>rekord</div><div><b>${ns.length}</b>övningar</div></div>${recs.length?`<h3>Nya personbästa</h3><ul class="recs">${recs.join("")}</ul>`:""}</div>`;
-  if(ns.length)o+=`<h2>Utveckling</h2><div class="card"><select id="sel">${ns.map(n=>`<option${n===hx?" selected":""}>${esc(n)}</option>`).join("")}</select><div class="btns">${["w","v","t"].map(m=>`<button data-m="${m}" class="${hm===m?"on":""}">${ML[m]}</button>`).join("")}</div>${chart(hx)}</div>`;
-  o+=`<h2>Genomförda pass</h2>`;
-  for(let i=D.h.length-1;i>=0;i--){const p=D.h[i];o+=`<div class="card"><h3>${esc(p.date)} · ${esc(p.pn)}</h3>`+p.e.map(e=>`<div class="ex"><b>${esc(e.n)}</b>${e.pw||e.pv?' <span class="pb">PB</span>':""}<div class="sets">${e.s.map(y=>`<span class="${y.p?"p":""}">${esc((y.w||"?")+" kg × "+(y.r||"?"))}</span>`).join("")}</div>${e.c?`<div class="c">Kommentar: ${esc(e.c)}</div>`:""}${e.note?`<div class="nt">Anteckning: ${esc(e.note)}</div>`:""}</div>`).join("")+`</div>`}
-  $("app").innerHTML=o}
+ function chart(name,m){const pts=[];D.h.forEach(h=>{const e=h.e.find(x=>x.n===name);if(e)pts.push({d:h.date,v:metric(e,m)})});
+  if(!pts.length)return"";if(pts.length===1)return`<p class="c">${esc(pts[0].d)}: ${fmt(pts[0].v)} kg (bara ett pass i perioden)</p>`;
+  const W=600,H=200,L=52,R=14,T=12,B=28;let lo=Math.min(...pts.map(p=>p.v)),hi=Math.max(...pts.map(p=>p.v));if(lo===hi){lo=lo*0.9;hi=hi*1.1+1}
+  const x=i=>L+i*(W-L-R)/(pts.length-1),y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));
+  const g=[lo,(lo+hi)/2,hi].map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" stroke="#c9d2da" stroke-width="1"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="12" fill="#5b6b79">${fmt(v)}</text>`).join("");
+  const dots=pts.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.v)}" r="4" fill="#0f766e"><title>${esc(p.d)}: ${fmt(p.v)} kg</title></circle>`).join("");
+  return`<svg viewBox="0 0 ${W} ${H}" width="100%" style="max-width:600px;height:auto;display:block">${g}<polyline points="${pts.map((p,i)=>x(i)+","+y(p.v)).join(" ")}" fill="none" stroke="#0f766e" stroke-width="2.5"/>${dots}<text x="${L}" y="${H-8}" font-size="12" fill="#5b6b79">${esc(pts[0].d)}</text><text x="${W-R}" y="${H-8}" text-anchor="end" font-size="12" fill="#5b6b79">${esc(pts[pts.length-1].d)}</text></svg>`}
+ const ns=[...new Set(D.h.flatMap(h=>h.e.map(e=>e.n)))].sort((a,b)=>a.localeCompare(b,"sv"));if(!ns.includes(hx))hx=ns[0];
+ const by={};let nrec=0;D.h.forEach(h=>h.e.forEach(e=>{if(!(e.pw||e.pv))return;nrec++;const r=by[e.n]||(by[e.n]={n:0,w:0,v:0,d:""});r.n++;r.d=h.date;
+  const w=Math.max(...e.s.map(y=>nn(y.w))),v=Math.max(...e.s.map(y=>nn(y.w)*nn(y.r)));if(e.pw&&w>r.w)r.w=w;if(e.pv&&v>r.v)r.v=v}));
+ const recs=Object.keys(by).sort((a,b)=>a.localeCompare(b,"sv")).map(n=>{const r=by[n];return`<li><b>${esc(n)}</b>: ${[r.w?"max vikt "+fmt(r.w)+" kg":"",r.v?"max volym per set "+fmt(r.v)+" kg":""].filter(Boolean).join(" · ")} <span class="c">(${r.n} ${r.n===1?"rekord":"rekord"}, senast ${esc(r.d)})</span></li>`});
+ let o=`<div class="card"><table class="stats" role="presentation"><tr><td><b>${D.h.length}</b>pass</td><td><b>${nrec}</b>rekord</td><td><b>${ns.length}</b>övningar</td></tr></table>${recs.length?`<h3>Nya personbästa</h3><ul class="recs">${recs.join("")}</ul>`:""}</div>`;
+ o+=`<h2>Genomförda pass</h2>`;
+ for(let i=D.h.length-1;i>=0;i--){const p=D.h[i];o+=`<div class="card"><h3>${esc(p.date)} · ${esc(p.pn)}</h3>`+p.e.map(e=>`<div class="ex"><b>${esc(e.n)}</b>${e.pw||e.pv?' <span class="pb">PB</span>':""}<div class="sets">${e.s.map(y=>`<span class="${y.p?"p":""}">${esc((y.w!==""&&!isNaN(nn(y.w))&&y.w!=null?fmt(nn(y.w)):(y.w||"?"))+" kg × "+(y.r||"?"))}</span>`).join(" ")}</div>${e.c?`<div class="c">Kommentar: ${esc(e.c)}</div>`:""}${e.note?`<div class="nt">Anteckning: ${esc(e.note)}</div>`:""}</div>`).join("")+`</div>`}
+ if(ns.length){
+  if(live)o+=`<h2>Utveckling</h2><div class="card"><select id="sel">${ns.map(n=>`<option${n===hx?" selected":""}>${esc(n)}</option>`).join("")}</select><div class="btns">${["w","v","t"].map(m=>`<button data-m="${m}" class="${hm===m?"on":""}">${ML[m]}</button>`).join("")}</div>${chart(hx,hm)}</div>`;
+  else o+=`<h2>Utveckling (max vikt per pass)</h2>`+ns.map(n=>`<div class="card"><h3>${esc(n)}</h3>${chart(n,"w")}</div>`).join("");}
+ return o}
+function reportMain(){
+ const D=JSON.parse(document.getElementById("data").textContent),app=document.getElementById("app");let hx="",hm="w";
+ const render=()=>{app.innerHTML=repBuild(D,hx,hm,true)};
  document.addEventListener("click",e=>{const b=e.target.closest("button[data-m]");if(b){hm=b.dataset.m;render()}});
  document.addEventListener("change",e=>{if(e.target.id==="sel"){hx=e.target.value;render()}});
  render()}
 const REPCSS=`:root{--bg:#eef1f4;--sf:#fff;--ink:#14202b;--mut:#5b6b79;--ln:#d5dce3;--ac:#0f766e}@media (prefers-color-scheme:dark){:root{--bg:#0e1419;--sf:#17202a;--ink:#e8eef3;--mut:#93a4b3;--ln:#2a3744;--ac:#2dd4bf}}
 *{box-sizing:border-box}body{margin:0 auto;max-width:860px;padding:16px 14px 40px;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,"Segoe UI",Roboto,sans-serif}
 h1{font-size:24px;margin:8px 0 2px}.sub{color:var(--mut);margin:0 0 14px}h2{font-size:18px;margin:22px 0 8px}h3{font-size:16px;margin:0 0 8px}
-.card{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:14px;margin-bottom:12px}.stats{display:flex;gap:10px;text-align:center}.stats div{flex:1;background:var(--bg);border-radius:10px;padding:10px;color:var(--mut);font-size:13px}.stats b{display:block;font-size:24px;color:var(--ink)}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:14px;margin-bottom:12px}.stats{width:100%;border-collapse:separate;border-spacing:8px 0;margin:0 -8px 4px;text-align:center}.stats td{width:33%;background:var(--bg);border-radius:10px;padding:10px;color:var(--mut);font-size:13px}.stats b{display:block;font-size:24px;color:var(--ink)}
 .recs{margin:0;padding-left:20px}.recs li{margin:3px 0}select{font:inherit;padding:8px;border:1px solid var(--ln);border-radius:8px;background:var(--sf);color:var(--ink);max-width:100%}
 .btns{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.btns button{font:inherit;font-size:14px;padding:6px 10px;border:1px solid var(--ln);border-radius:8px;background:transparent;color:var(--mut);cursor:pointer}.btns button.on{background:var(--ac);border-color:var(--ac);color:#fff}
 .ex{padding:8px 0;border-top:1px solid var(--ln)}.ex:first-of-type{border-top:0}.sets{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.sets span{background:var(--bg);border-radius:6px;padding:2px 8px;font-size:14px}.sets span.p{box-shadow:inset 0 0 0 2px #f5c542}
@@ -357,7 +373,8 @@ h1{font-size:24px;margin:8px 0 2px}.sub{color:var(--mut);margin:0 0 14px}h2{font
 footer{color:var(--mut);font-size:12px;margin-top:20px}`;
 function reportHTML(d,per){const a=d[0].date,b=d[d.length-1].date,made=new Date().toISOString().slice(0,10);
  const json=JSON.stringify({h:d}).replace(/</g,"\\u003c");
- return`<!DOCTYPE html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Träningsrapport ${esc(a===b?a:a+" – "+b)}</title><style>${REPCSS}</style></head><body><h1>Träningsrapport</h1><p class="sub">${esc(RP[per]||"")} · ${esc(a===b?a:a+" – "+b)} · skapad ${made}</p><div id="app"></div><footer>Skapad med Träningslogg. Alla vikter i kg. Guldmarkerade set är nya personbästa.</footer><script type="application/json" id="data">${json}<\/script><script>(${reportMain.toString()})()<\/script></body></html>`}
+ return`<!DOCTYPE html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Träningsrapport ${esc(a===b?a:a+" – "+b)}</title><style>${REPCSS}</style></head><body><h1>Träningsrapport</h1><p class="sub">${esc(RP[per]||"")} · ${esc(a===b?a:a+" – "+b)} · skapad ${made}</p><div id="app">${repBuild({h:d},"","w",false)}</div><footer>Skapad med Träningslogg. Alla vikter i kg. Guldmarkerade set är nya personbästa.</footer><script type="application/json" id="data">${json}<\/script><script>${repBuild.toString()}
+(${reportMain.toString()})()<\/script></body></html>`}
 function repDialog(){const r=repSet()||{m:"email",to:"",per:"w4"};
  $("rdm").innerHTML=Object.keys(RM).map(k=>`<label class="rad"><input type="radio" name="rm" value="${k}"${r.m===k?" checked":""}> ${RM[k]}</label>`).join("");
  $("rdp").innerHTML=Object.keys(RP).map(k=>`<option value="${k}"${r.per===k?" selected":""}>${RP[k]}</option>`).join("");
@@ -428,12 +445,12 @@ function renderMall(){
  else h+=`<button class="sm" data-maddb="1">+ Lägg till övning</button>`;
  h+=`<div class="ex" style="margin-top:12px">`+(mrs?`<p class="hint">Återställ hela mallen till det schema du importerade? Dina ändringar och kommentarer i mallen försvinner, historiken finns kvar. <button class="sm" data-mrsy="1">Ja, återställ</button> <button class="sm" data-mrsn="1">Avbryt</button></p>`:(S.base&&S.base.length?`<button class="sm" data-mrs="1">Återställ mallen till importerat schema</button>`:""))+`<button class="sm" data-msched="1" style="margin-left:8px">Spara schemat som fil</button>`+`</div><div class="ex"><p class="hint">Säkerhetskopia av mall och historik</p><div class="row"><button class="sm" data-mexp="1">Exportera loggen</button><button class="sm" data-mimp="1">Importera schema eller logg</button><input type="file" id="mfile" accept=".json,.txt,.csv,application/json,text/plain" hidden></div><p id="mmsg" class="msg"></p></div><datalist id="exnames">`+[...new Set(Object.values(EXDB).flat())].map(n=>`<option value="${esc(n)}">`).join("")+`</datalist>`;
  $("mall").innerHTML=h}
-async function doExport(){const m=$("mmsg");
+async function doExport(){const m=$("mmsg")||$("msg");
  if(!window.claude){const out={app:"traningslogg",v:1,exported:new Date().toISOString(),plan:S.plan,history:S.history.map(h=>({id:h.id,ts:h.ts,date:h.date,p:h.p,pn:h.pn||"",e:h.e}))};
   const fn="traningslogg-"+new Date().toISOString().slice(0,10)+".json";
   try{const f=new File([JSON.stringify(out,null,1)],fn,{type:"application/json"});
-   if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:"Träningslogg"});m.textContent="Exporterad.";return}catch(e){if(e&&e.name==="AbortError"){m.textContent="Exporten avbröts.";return}}}
-   const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=fn;document.body.appendChild(a);a.click();a.remove();m.textContent="Exporterad."}catch(e){m.textContent="Exporten misslyckades."}return}
+   if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:"Träningslogg"});m.textContent="Exporterad.";backedUp();return}catch(e){if(e&&e.name==="AbortError"){m.textContent="Exporten avbröts.";return}}}
+   const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=fn;document.body.appendChild(a);a.click();a.remove();m.textContent="Exporterad.";backedUp()}catch(e){m.textContent="Exporten misslyckades."}return}
  const out={app:"traningslogg",v:1,exported:new Date().toISOString(),plan:S.plan,history:S.history.map(h=>({id:h.id,ts:h.ts,date:h.date,p:h.p,pn:h.pn||"",e:h.e}))};
  try{const dl=await claude.use("downloads");if(!dl){m.textContent="Export fungerar inte här just nu.";return}
   await dl.save({filename:"traningslogg-"+new Date().toISOString().slice(0,10)+".json",data:JSON.stringify(out,null,1)});m.textContent="Exporterad."}
@@ -506,7 +523,7 @@ function renderHist(){
   h+=`<div class="ex"><div class="hr"><b>${esc(p.date)} · ${esc(pl?pl.n:(p.pn||"Pass"))}</b>`+(pend===i?`<span>Ta bort passet? <button class="sm" data-hdy="${i}">Ja, ta bort</button> <button class="sm" data-hdn="1">Avbryt</button></span>`:`<button class="sm" data-hd="${i}">Ta bort</button>`)+`</div>`+p.e.map(e=>`<p class="hint"><b>${esc(e.n)}</b>: ${e.s.map(y=>esc((y.w||"?")+"×"+(y.r||"?"))).join(", ")}${e.c?`<br>Kommentar: ${esc(e.c)}`:""}${e.note?`<br><span class="hn">Anteckning: ${esc(e.note)}</span>`:""}</p>`).join("")+`</div>`}
  h+=`<button class="sm hall" data-hall="1">Ta bort all historik</button>`;
  $("hist").innerHTML=h}
-function setView(v){view=v;$("train").hidden=v!=="train";$("hist").hidden=v!=="hist";document.body.classList.toggle("wide",v!=="train");$("mall").hidden=v!=="mall";
+function setView(v){view=v;setTimeout(showBackup,0);$("train").hidden=v!=="train";$("hist").hidden=v!=="hist";document.body.classList.toggle("wide",v!=="train");$("mall").hidden=v!=="mall";
  document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.view===v));if(v==="hist")renderHist();else if(v==="mall")renderMall();else render()}
 document.addEventListener("click",ev=>{const t=ev.target.closest("button");if(!t||!S)return;const d=t.dataset;
  if(d.view)setView(d.view);
@@ -516,6 +533,8 @@ document.addEventListener("click",ev=>{const t=ev.target.closest("button");if(!t
  else if(d.hall){const n=S.history.length;$("dlgm").textContent="Alla "+n+" sparade pass tas bort, även på kontot. Personbästa, grafer och viktförslag börjar om från noll. Mallen och ett pågående pass påverkas inte. Det går inte att ångra.";$("dlg").hidden=false;d.hall&&document.querySelector("[data-hallno]").focus()}
  else if(d.hallno){$("dlg").hidden=true}
  else if(d.rep){repSend()}
+ else if(d.bkgo){doExport()}
+ else if(d.bkno){S.backupSnooze=Date.now()+3*DAY;save();showBackup()}
  else if(d.onbpick){$("onbfile").click()}
  else if(d.onbex){saveFile("exempelschema.txt",SCHED_EXAMPLE,"text/plain")}
  else if(d.repset){repDialog()}
