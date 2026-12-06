@@ -12,6 +12,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Träningslogg">
 <style>
+[hidden]{display:none!important}
 :root{--bg:#eef1f4;--sf:#fff;--ink:#14202b;--mut:#5b6b79;--ln:#d5dce3;--ac:#0f766e;--acx:#fff;--ok:#dff3ef;
 box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1419;--sf:#17202a;--ink:#e8eef3;--mut:#93a4b3;--ln:#2a3744;--ac:#2dd4bf;--acx:#06201d;--ok:#10302c}}
@@ -61,6 +62,7 @@ button{font:inherit;cursor:pointer}
 #tr::-moz-range-progress{height:14px;border-radius:7px;background:var(--ac)}
 #tr::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--ac);border:4px solid var(--sf)}
 .msg{color:var(--mut);font-size:13px;margin-top:10px}
+.onb{margin-top:8px}.onb h2{font-size:20px;margin:0 0 8px}.onb p{margin:0 0 12px}.onbb{width:100%;padding:14px;font-size:17px;margin-bottom:4px}
 .rad{display:block;padding:6px 0;font-size:15px}.fl{display:flex;flex-direction:column;gap:4px;margin-top:10px;font-size:14px;color:var(--mut)}.fl .mi,.fl select{width:100%}
 .rb{padding:10px 14px}.ex.rep{margin-bottom:4px}.nb{margin-left:auto}.nt{margin:10px 0 0;border-style:solid;border-color:var(--ac)}.hn{color:var(--ink)}
 #rdlg{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}#rdlg[hidden]{display:none}
@@ -107,6 +109,11 @@ select{font:inherit;padding:9px 8px;border:1px solid var(--ln);border-radius:8px
 <h1>Träningslogg</h1>
 <div class="nav"><button class="on" data-view="train">Träna</button><button data-view="hist">Historik</button><button data-view="mall">Mall</button></div>
 <p class="msg" id="st" style="margin:-4px 0 10px"></p>
+<div id="onb" hidden><div class="ex onb"><h2>Välkommen till Träningsloggen</h2><p>Börja med att importera ditt träningsschema. Det sparas sedan på den här enheten, och du kan ändra det under fliken Mall.</p>
+<button class="go onbb" data-onbpick="1">Välj schemafil</button><input type="file" id="onbfile" accept=".txt,.json,.csv,text/plain,application/json" hidden>
+<p class="msg" id="onbmsg" style="color:#c0362c"></p>
+<p class="hint">Schemat är en vanlig textfil. Varje pass börjar med <b>#</b> och namnet, varje övning skrivs som <b>namn ; set ; kommentar</b>, till exempel <i>Knäböj ; 3x8-10</i>. Du kan också välja en exportfil från Träningslogg, så följer historiken med.</p>
+<button class="sm" data-onbex="1">Ladda ner exempelschema</button></div></div>
 <div id="train">
 <p class="sub" id="sub"></p>
 <div class="tabs" id="tabs"></div>
@@ -122,12 +129,7 @@ select{font:inherit;padding:9px 8px;border:1px solid var(--ln);border-radius:8px
 <div id="tm"><div class="t"><span>Vila</span><span id="tt">2:00</span><button class="sm" id="tskip">Hoppa över</button></div><input type="range" id="tr" min="0" max="120" step="0.1" value="120" tabindex="-1" aria-label="Vilotid kvar"></div>
 <script>
 const X=(s)=>s.split(",").flatMap(p=>{const[a,b]=p.split("x");return Array(+a).fill(b)});
-const PLAN=[
-{n:"Lower 1",d:"Måndag",e:[["Gynekolog insida","3x10-12"],["Benspark","1x8-10,1x12-15"],["Hacksquat","1x6-8,1x10-12"],["Hip thrust","1x6-8,2x10-12"],["Enbens benpress","1x8-10,1x12-15"],["Glute medius kickback i kabel","2x10-12"]]},
-{n:"Upper 1",d:"Tisdag",e:[["Kabelcrunches","3x12-15"],["Pecdec","2x6-8,1x10-12"],["Bröstpress i smithmaskin","1x6-8,1x10-12"],["Sidlyft med hantlar","3x10-12"],["Axelpress maskin","2x8-10"],["Rear delt fly i kabel","2x10-12"],["Tricep extension i kabel","2x8-10,1x12-15"],["Overhead extension i kabel","2x8-10,1x12-15"]]},
-{n:"Lower 2",d:"Torsdag",e:[["Gynekolog utsida","3x10-12"],["Liggande lårcurl","3x8-10"],["Utfall i smithmaskin","1x6-8,1x10-12"],["Hip thrust","2x8-10,1x12-15"],["Kickback maskin","2x8-10,1x12-15"],["Sittande lårcurl","2x8-12"]]},
-{n:"Upper 2",d:"Fredag",e:[["Kabelcrunches","3x12-15"],["Pendleyrow i smith","1x6-8,1x10-12"],["Latsdrag","2x8-10,1x12-15"],["Latsdrag med neutralt grepp","1x6-8,1x10-12"],["Enarms rodd i kabel","1x6-8,1x10-12"],["Teres major pulldown","2x10-12"],["Preachercurl","2x8-10,1x12-15"],["Bicepcurl med hantel","3x10-15"]]}
-].map(p=>({n:p.n,d:p.d,e:p.e.map(([n,s])=>({n,r:X(s)}))}));
+const PLAN=[];
 
 let S=null,cur=0,db=null,docRef=null,timer=null,saveT=null,app=null,hcol=null,saveP=Promise.resolve();
 const $=id=>document.getElementById(id);
@@ -253,6 +255,59 @@ function wipeHistory(){const all=S.history;S.history=[];pend=-1;all.forEach(h=>{
  $("msg").textContent="All historik är borttagen."}
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"){$("dlg").hidden=true;$("rdlg").hidden=true}});
 let openNotes=new Set();
+/* ---- import av träningsschema ---- */
+const SCHED_EXAMPLE=`// Träningsschema för Träningslogg
+// Ett pass börjar med # följt av passets namn. Dag är valfri efter |
+// Övning: namn ; set ; kommentar (valfri)
+// Set skrivs som antal x reps-intervall, flera grupper med komma: 1x6-8, 2x10-12
+
+# Pass A | Måndag
+Knäböj ; 3x8-10
+Benpress ; 1x8-10, 1x12-15 ; ange vikt per sida
+Liggande lårcurl ; 3x10-12
+
+# Pass B | Torsdag
+Bänkpress ; 3x6-8
+Latsdrag ; 3x8-12
+Sidlyft med hantlar ; 3x12-15
+`;
+function setsFrom(t){const out=[];String(t).split(/[,+]/).map(x=>x.trim()).filter(Boolean).forEach(g=>{
+  const m=g.match(/^(\d+)\s*[x×*]\s*(\d+(?:\s*-\s*\d+)?)$/i);
+  if(m){const n=+m[1];if(n<1||n>20)throw 0;for(let i=0;i<n;i++)out.push(m[2].replace(/\s/g,""))}
+  else if(/^\d+(?:\s*-\s*\d+)?$/.test(g))out.push(g.replace(/\s/g,""));else throw 0});
+ if(!out.length)throw 0;return out}
+function parseSchedText(txt){const plan=[];let cur=null;
+ String(txt).replace(/^﻿/,"").split(/\r?\n/).forEach((raw,i)=>{const line=raw.trim();if(!line||line.startsWith("//"))return;
+  if(line.startsWith("#")){const[a,b]=line.replace(/^#+/,"").split("|");const n=(a||"").trim();if(!n)throw{line:i+1,why:"passet saknar namn"};cur={n,d:(b||"").trim(),e:[]};plan.push(cur);return}
+  if(!cur)throw{line:i+1,why:"övningen ligger före första passet (rader som börjar med #)"};
+  const parts=line.split(/\s*[;\t|]\s*/);const n=(parts[0]||"").trim();
+  if(!n||parts.length<2)throw{line:i+1,why:"skriv övningen som: namn ; set, t.ex. Knäböj ; 3x8-10"};
+  let r;try{r=setsFrom(parts[1])}catch(e){throw{line:i+1,why:"förstår inte seten \""+parts[1]+"\". Skriv t.ex. 3x8-10 eller 1x6-8, 2x10-12"}}
+  cur.e.push({n,r,c:parts.slice(2).join("; ").trim()})});
+ if(!plan.length)throw{why:"hittade inga pass. Ett pass börjar med en rad som # Passnamn"};
+ const empty=plan.find(p=>!p.e.length);if(empty)throw{why:"passet \""+empty.n+"\" har inga övningar"};
+ return plan}
+function cleanPlan(pl){const plan=(Array.isArray(pl)?pl:[]).map(p=>({n:String(p.n||"Pass"),d:String(p.d||""),e:(Array.isArray(p.e)?p.e:[]).map(e=>({n:String(e.n||""),r:(Array.isArray(e.r)?e.r:[]).map(String),c:String(e.c||""),...(e.u==="lb"?{u:"lb"}:{})})).filter(e=>e.n)})).filter(p=>p.e.length);
+ if(!plan.length)throw{why:"filen innehåller inget schema"};return plan}
+function parseScheduleFile(txt){let j=null;try{j=JSON.parse(txt)}catch(e){}
+ if(j){if(j.app==="traningslogg"&&Array.isArray(j.plan))return{plan:cleanPlan(j.plan),json:j};if(Array.isArray(j.plan))return{plan:cleanPlan(j.plan)};throw{why:"JSON-filen är inte ett schema eller en export från Träningslogg"}}
+ return{plan:parseSchedText(txt)}}
+function schedErr(e){return"Kunde inte läsa schemat"+(e&&e.line?" (rad "+e.line+")":"")+": "+((e&&e.why)||"okänt fel")+"."}
+function saveFile(name,text,type){const f=new File([text],name,{type});const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=name;document.body.appendChild(a);a.click();a.remove()}
+function showOnboard(on){$("onb").hidden=!on;document.querySelector(".nav").hidden=on;$("st").hidden=on;["train","hist","mall"].forEach(id=>{$(id).hidden=on||id!==view})}
+async function onboardFile(f){const m=$("onbmsg");if(!f)return;
+ try{const r=parseScheduleFile(await f.text());S.plan=r.plan;S.base=JSON.parse(JSON.stringify(r.plan));S.drafts={};
+  if(r.json&&Array.isArray(r.json.history)){S.history=[];await importHistory(r.json.history,r.plan)}
+  cur=suggested();save();showOnboard(false);setView("train");$("msg").textContent="Schemat är importerat: "+r.plan.length+" pass."}
+ catch(e){m.textContent=schedErr(e)}}
+async function importHistory(list,plan){const have=new Set(S.history.map(h=>h.id));let n=0;
+ list.forEach((h,i)=>{if(!h||!Array.isArray(h.e))return;const ts=+h.ts||Date.now()+i;
+  const x={ts,date:String(h.date||""),p:(typeof h.p==="number"&&h.p<plan.length)?h.p:-1,pn:String(h.pn||""),
+   e:h.e.filter(q=>q&&typeof q.n==="string"&&Array.isArray(q.s)).map(q=>{const o={n:q.n,s:q.s.map(y=>({w:String((y&&y.w)??""),r:String((y&&y.r)??""),g:String((y&&y.g)??"")}))};if(q.c)o.c=String(q.c);if(q.note)o.note=String(q.note);return o})};
+  x.id=String(h.id||"h"+ts.toString(36)+i).replace(/[^A-Za-z0-9_.~:@+-]/g,"");
+  if(!x.id||have.has(x.id)||!x.e.length)return;have.add(x.id);S.history.push(x);hput(x);n++});
+ S.history.sort((a,b)=>(a.ts||0)-(b.ts||0));return n}
+
 /* ---- rapport till tränare ---- */
 function repSet(){S.settings=S.settings||{};return S.settings.report||null}
 const RP={last:"Senaste passet",w4:"Senaste 4 veckorna",m3:"Senaste 3 månaderna",all:"All historik"};
@@ -371,7 +426,7 @@ function renderMall(){
  if(madd){const cg=mag||Object.keys(EXDB)[0];maList=EXDB[cg];
   h+=`<div class="ex"><p class="hint">Lägg till övning i ${esc(p.n)}. Muskelgrupp:</p><select id="mag">`+Object.keys(EXDB).map(g=>`<option${g===cg?" selected":""}>${esc(g)}</option>`).join("")+`</select><div class="row" style="margin-top:8px">`+maList.map((n,k)=>`<button class="sm" data-mpk="${k}">${esc(n)}</button>`).join("")+`</div><div class="row"><input class="mi" id="mac" placeholder="Egen övning"><button class="sm" data-mpc="1">Lägg till</button><button class="sm" data-mpx="1">Stäng</button></div></div>`}
  else h+=`<button class="sm" data-maddb="1">+ Lägg till övning</button>`;
- h+=`<div class="ex" style="margin-top:12px">`+(mrs?`<p class="hint">Återställ hela mallen till schemat från PDF:en? Dina ändringar och kommentarer i mallen försvinner, historiken finns kvar. <button class="sm" data-mrsy="1">Ja, återställ</button> <button class="sm" data-mrsn="1">Avbryt</button></p>`:`<button class="sm" data-mrs="1">Återställ mallen till PDF-schemat</button>`)+`</div><div class="ex"><p class="hint">Säkerhetskopia av mall och historik</p><div class="row"><button class="sm" data-mexp="1">Exportera loggen</button><button class="sm" data-mimp="1">Importera loggen</button><input type="file" id="mfile" accept=".json,application/json" hidden></div><p id="mmsg" class="msg"></p></div><datalist id="exnames">`+[...new Set(Object.values(EXDB).flat())].map(n=>`<option value="${esc(n)}">`).join("")+`</datalist>`;
+ h+=`<div class="ex" style="margin-top:12px">`+(mrs?`<p class="hint">Återställ hela mallen till det schema du importerade? Dina ändringar och kommentarer i mallen försvinner, historiken finns kvar. <button class="sm" data-mrsy="1">Ja, återställ</button> <button class="sm" data-mrsn="1">Avbryt</button></p>`:(S.base&&S.base.length?`<button class="sm" data-mrs="1">Återställ mallen till importerat schema</button>`:""))+`<button class="sm" data-msched="1" style="margin-left:8px">Spara schemat som fil</button>`+`</div><div class="ex"><p class="hint">Säkerhetskopia av mall och historik</p><div class="row"><button class="sm" data-mexp="1">Exportera loggen</button><button class="sm" data-mimp="1">Importera schema eller logg</button><input type="file" id="mfile" accept=".json,.txt,.csv,application/json,text/plain" hidden></div><p id="mmsg" class="msg"></p></div><datalist id="exnames">`+[...new Set(Object.values(EXDB).flat())].map(n=>`<option value="${esc(n)}">`).join("")+`</datalist>`;
  $("mall").innerHTML=h}
 async function doExport(){const m=$("mmsg");
  if(!window.claude){const out={app:"traningslogg",v:1,exported:new Date().toISOString(),plan:S.plan,history:S.history.map(h=>({id:h.id,ts:h.ts,date:h.date,p:h.p,pn:h.pn||"",e:h.e}))};
@@ -384,18 +439,12 @@ async function doExport(){const m=$("mmsg");
   await dl.save({filename:"traningslogg-"+new Date().toISOString().slice(0,10)+".json",data:JSON.stringify(out,null,1)});m.textContent="Exporterad."}
  catch(e){m.textContent="Exporten avbröts eller misslyckades."}}
 async function doImport(f){const m=$("mmsg");if(!f)return;
- try{const j=JSON.parse(await f.text());if(!j||j.app!=="traningslogg"||!Array.isArray(j.plan)||!Array.isArray(j.history))throw 0;
-  const plan=j.plan.map(p=>({n:String(p.n||"Pass"),d:String(p.d||""),e:(Array.isArray(p.e)?p.e:[]).map(e=>({n:String(e.n||""),r:(Array.isArray(e.r)?e.r:[]).map(String),c:String(e.c||"")}))}));if(!plan.length)throw 0;
-  const have=new Set(S.history.map(h=>h.id));let n=0;
-  j.history.forEach((h,i)=>{if(!h||!Array.isArray(h.e))return;const ts=+h.ts||Date.now()+i;
-   const x={ts,date:String(h.date||""),p:(typeof h.p==="number"&&h.p<plan.length)?h.p:-1,pn:String(h.pn||""),
-    e:h.e.filter(q=>q&&typeof q.n==="string"&&Array.isArray(q.s)).map(q=>({n:q.n,s:q.s.map(y=>({w:String((y&&y.w)??""),r:String((y&&y.r)??""),g:String((y&&y.g)??"")}))}))};
-   x.id=String(h.id||"h"+ts.toString(36)+i).replace(/[^A-Za-z0-9_.~:@+-]/g,"");
-   if(!x.id||have.has(x.id)||!x.e.length)return;have.add(x.id);S.history.push(x);hput(x);n++});
-  S.history.sort((a,b)=>(a.ts||0)-(b.ts||0));S.plan=plan;
+ try{const r=parseScheduleFile(await f.text());S.plan=r.plan;S.base=JSON.parse(JSON.stringify(r.plan));let n=0;
+  if(r.json&&Array.isArray(r.json.history))n=await importHistory(r.json.history,r.plan);
   Object.keys(S.drafts).forEach(k=>{if(!S.drafts[k].some(x=>x.s.some(s=>s.ok)))delete S.drafts[k]});
-  mp=0;cur=0;save();renderMall();$("mmsg").textContent="Importerade mallen och "+n+" nya pass."}
- catch(e){m.textContent="Filen kunde inte läsas som en träningslogg."}}
+  mp=0;cur=0;save();renderMall();$("mmsg").textContent="Importerade schemat ("+r.plan.length+" pass)"+(r.json?" och "+n+" nya pass i historiken":"")+"."}
+ catch(e){m.textContent=schedErr(e)}}
+function planToText(pl){return"// Träningsschema exporterat från Träningslogg\n"+pl.map(p=>"\n# "+p.n+(p.d?" | "+p.d:"")+"\n"+p.e.map(e=>{const g=[];e.r.forEach(r=>{const l=g[g.length-1];if(l&&l[1]===r)l[0]++;else g.push([1,r])});return e.n+" ; "+g.map(x=>x[0]+"x"+x[1]).join(", ")+(e.c?" ; "+e.c.replace(/\n/g," "):"")}).join("\n")).join("\n")+"\n"}
 function addEx(n){S.plan[mp].e.push({n,r:["8-12","8-12","8-12"]});madd=false;tchg();renderMall()}
 document.addEventListener("click",ev=>{const t=ev.target.closest("button");if(!t||!S||view!=="mall")return;const d=t.dataset,P=S.plan,E=P[mp]&&P[mp].e;
  const R=()=>{tchg();renderMall()};
@@ -416,10 +465,11 @@ document.addEventListener("click",ev=>{const t=ev.target.closest("button");if(!t
  else if(d.mpk!==undefined){addEx(maList[+d.mpk])}
  else if(d.mpc){const v=(($("mac")||{}).value||"").trim();if(v)addEx(v)}
  else if(d.mexp){doExport()}
+ else if(d.msched){saveFile("traningsschema.txt",planToText(S.plan),"text/plain");$("mmsg").textContent="Schemat är sparat som traningsschema.txt."}
  else if(d.mimp){$("mfile").click()}
  else if(d.mrs){mrs=true;renderMall()}
  else if(d.mrsn){mrs=false;renderMall()}
- else if(d.mrsy){S.plan=JSON.parse(JSON.stringify(PLAN));Object.keys(S.drafts).forEach(k=>{if(!S.drafts[k].some(x=>x.s.some(s=>s.ok)))delete S.drafts[k]});mrs=false;mp=0;save();renderMall()}
+ else if(d.mrsy){if(!S.base||!S.base.length)return;S.plan=JSON.parse(JSON.stringify(S.base));Object.keys(S.drafts).forEach(k=>{if(!S.drafts[k].some(x=>x.s.some(s=>s.ok)))delete S.drafts[k]});mrs=false;mp=0;save();renderMall()}
 });
 document.addEventListener("input",ev=>{const i=ev.target.dataset;if(!S||view!=="mall")return;
  if(i.mn){S.plan[mp][i.mn]=ev.target.value;save()}
@@ -466,13 +516,15 @@ document.addEventListener("click",ev=>{const t=ev.target.closest("button");if(!t
  else if(d.hall){const n=S.history.length;$("dlgm").textContent="Alla "+n+" sparade pass tas bort, även på kontot. Personbästa, grafer och viktförslag börjar om från noll. Mallen och ett pågående pass påverkas inte. Det går inte att ångra.";$("dlg").hidden=false;d.hall&&document.querySelector("[data-hallno]").focus()}
  else if(d.hallno){$("dlg").hidden=true}
  else if(d.rep){repSend()}
+ else if(d.onbpick){$("onbfile").click()}
+ else if(d.onbex){saveFile("exempelschema.txt",SCHED_EXAMPLE,"text/plain")}
  else if(d.repset){repDialog()}
  else if(d.rdok){if(repSave()&&d.rdok==="send")repSend()}
  else if(d.rdno){$("rdlg").hidden=true}
  else if(d.hallyes){$("dlg").hidden=true;wipeHistory()}
  else if(d.hdy!==undefined){const gone=S.history.splice(+d.hdy,1)[0];pend=-1;if(gone)hdel(gone);renderHist()}
 });
-document.addEventListener("change",ev=>{if(ev.target.name==="rm"){repLabel();return}if(ev.target.id==="hsel"){hx=ev.target.value;renderHist()}else if(ev.target.id==="swg"){swg=ev.target.value;render()}else if(ev.target.id==="mag"){mag=ev.target.value;renderMall()}else if(ev.target.id==="mfile"){const f=ev.target.files[0];ev.target.value="";doImport(f)}});
+document.addEventListener("change",ev=>{if(ev.target.id==="onbfile"){const f=ev.target.files[0];ev.target.value="";onboardFile(f);return}if(ev.target.name==="rm"){repLabel();return}if(ev.target.id==="hsel"){hx=ev.target.value;renderHist()}else if(ev.target.id==="swg"){swg=ev.target.value;render()}else if(ev.target.id==="mag"){mag=ev.target.value;renderMall()}else if(ev.target.id==="mfile"){const f=ev.target.files[0];ev.target.value="";doImport(f)}});
 async function init(){
  let loaded=null,note="",remote=false;qload();
  let lc=null;try{lc=JSON.parse(localStorage.getItem("tlog")||"null")}catch(e){}
@@ -495,8 +547,9 @@ async function init(){
      else{app=ad;hcol=hc}}}}
  }catch(e){app=null;hcol=null;if(!loaded&&!note)note=slow}
  if(!app&&!loaded)loaded=lc;if(!app&&note)$("msg").textContent=note;
- fresh=!(loaded&&loaded.plan);S=loaded&&loaded.plan?loaded:{plan:JSON.parse(JSON.stringify(PLAN)),history:[],drafts:{}};S.drafts=S.drafts||{};S.history.forEach(h=>{if(h.pn===undefined&&S.plan[h.p])h.pn=S.plan[h.p].n});
+ fresh=!(loaded&&loaded.plan);S=loaded&&Array.isArray(loaded.plan)?loaded:{plan:[],history:[],drafts:{}};S.drafts=S.drafts||{};S.history.forEach(h=>{if(h.pn===undefined&&S.plan[h.p])h.pn=S.plan[h.p].n});
  S.history.forEach(h=>{if(!h.id){h.ts=h.ts||(Date.parse(h.date)||0);h.id="h"+h.ts.toString(36)+Math.random().toString(36).slice(2,5);Q.h[h.id]="s"}});
+ status();if(!S.plan.length){showOnboard(true);return}
  cur=suggested();render();if(fresh&&app)save();lsave();qsave();status();if(app&&remote)mergeRemote();sched(600);
 }
 S=null;
