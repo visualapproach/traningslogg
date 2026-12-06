@@ -1,0 +1,507 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Träningslogg</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<meta name="theme-color" content="#0f766e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Träningslogg">
+<style>
+:root{--bg:#eef1f4;--sf:#fff;--ink:#14202b;--mut:#5b6b79;--ln:#d5dce3;--ac:#0f766e;--acx:#fff;--ok:#dff3ef;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1419;--sf:#17202a;--ink:#e8eef3;--mut:#93a4b3;--ln:#2a3744;--ac:#2dd4bf;--acx:#06201d;--ok:#10302c}}
+:root[data-theme="dark"]{--bg:#0e1419;--sf:#17202a;--ink:#e8eef3;--mut:#93a4b3;--ln:#2a3744;--ac:#2dd4bf;--acx:#06201d;--ok:#10302c}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 -apple-system,"Segoe UI",Roboto,sans-serif;padding:0 12px 90px;max-width:640px;margin:0 auto}
+h1{font-size:22px;margin:16px 0 4px}
+.sub{color:var(--mut);margin:0 0 12px;font-size:14px}
+.tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:14px}
+.tab{background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:8px 4px;color:var(--ink);font:inherit;font-size:13px;text-align:center}
+.tab b{display:block;font-size:15px}
+.tab.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+.tab small{display:block;font-size:11px;opacity:.85}
+.ex{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:12px;margin-bottom:12px}
+.ex h2{font-size:17px;margin:0}
+.hint{color:var(--mut);font-size:13px;margin:2px 0 8px}
+.pb{color:var(--mut);font-size:12px;margin:0 0 8px}
+.cm{width:100%;font:inherit;font-size:14px;padding:7px 8px;margin:0 0 10px;border:1px dashed var(--ln);border-radius:8px;background:var(--bg);color:var(--ink);resize:vertical;min-height:36px}
+.set{display:grid;grid-template-columns:22px 1fr 1fr 74px 30px;gap:8px;align-items:center;margin-bottom:8px}
+.xb{background:transparent;border:1px solid var(--ln);border-radius:8px;color:var(--mut);font-size:18px;line-height:1;padding:8px 0}
+.swp{background:var(--bg);border:1px solid var(--ln);border-radius:10px;padding:10px;margin:6px 0 10px}
+.swp .row{flex-wrap:wrap;margin:8px 0 0}
+.swp input{flex:1;min-width:0;font:inherit;padding:8px;border:1px solid var(--ln);border-radius:8px;background:var(--sf);color:var(--ink)}
+.ex .hr{margin-bottom:4px}
+.mi{font:inherit;padding:8px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--ink);min-width:0;flex:1}
+.mi.sr{width:72px;flex:none}
+.chip{display:inline-flex;gap:4px;align-items:center}
+.chip .xb{padding:6px 10px;font-size:16px}
+#mall .row{flex-wrap:wrap;margin-bottom:8px;align-items:center}
+.set .n{color:var(--mut);font-size:14px;text-align:center}
+.set input{width:100%;font:inherit;font-size:17px;padding:9px 8px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--ink);min-width:0}
+.set.done input{background:var(--ok)}
+button{font:inherit;cursor:pointer}
+.go{background:var(--ac);color:var(--acx);border:0;border-radius:8px;padding:10px 0;font-weight:600}
+.set.done .go{background:transparent;color:var(--ac);border:1px solid var(--ac)}
+.row{display:flex;gap:8px;margin-top:4px}
+.sm{background:transparent;color:var(--mut);border:1px solid var(--ln);border-radius:8px;padding:6px 12px;font-size:14px}
+.fin{width:100%;margin-top:6px;padding:14px;font-size:17px;background:var(--ink);color:var(--bg);border:0;border-radius:12px;font-weight:600}
+#tm{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));max-width:624px;margin:0 auto;padding:10px 14px 6px;background:var(--sf);border:1px solid var(--ln);border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.25);display:none;z-index:20}
+#tm.show{display:block}
+#tm .t{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:600;margin-bottom:2px}
+#tr{width:100%;height:30px;margin:0;-webkit-appearance:none;appearance:none;background:transparent;pointer-events:none}
+#tr::-webkit-slider-runnable-track{height:14px;border-radius:7px;background:linear-gradient(to right,var(--ac) var(--p,100%),var(--ln) var(--p,100%))}
+#tr::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:30px;height:30px;margin-top:-8px;border-radius:50%;background:var(--ac);border:4px solid var(--sf);box-shadow:0 1px 5px rgba(0,0,0,.35)}
+#tr::-moz-range-track{height:14px;border-radius:7px;background:var(--ln)}
+#tr::-moz-range-progress{height:14px;border-radius:7px;background:var(--ac)}
+#tr::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--ac);border:4px solid var(--sf)}
+.msg{color:var(--mut);font-size:13px;margin-top:10px}
+.rad{display:block;padding:6px 0;font-size:15px}.fl{display:flex;flex-direction:column;gap:4px;margin-top:10px;font-size:14px;color:var(--mut)}.fl .mi,.fl select{width:100%}
+.rb{padding:10px 14px}.ex.rep{margin-bottom:4px}.nb{margin-left:auto}.nt{margin:10px 0 0;border-style:solid;border-color:var(--ac)}.hn{color:var(--ink)}
+#rdlg{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}#rdlg[hidden]{display:none}
+#dlg{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}
+#dlg[hidden]{display:none}
+.dlgb{background:var(--sf);color:var(--ink);border-radius:16px;padding:20px;max-width:360px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.4)}
+.dlgb h2{margin:0 0 8px;font-size:19px}
+.dlgb p{margin:0 0 16px;color:var(--mut);font-size:15px}
+.dlgb .row{justify-content:flex-end}
+.danger{background:#c0362c;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:600}
+.hall{margin:8px 0 24px;color:#c0362c;border-color:#c0362c}
+.set.pr .n{color:#c98a0c;font-weight:800;line-height:1.1}
+.set.pr .n::after{content:"PB";display:block;font-size:9px;letter-spacing:.04em;background:linear-gradient(#ffe58a,#f5c542);color:#5a3a00;border-radius:4px;padding:1px 0;margin-top:2px}
+.set.pr input{box-shadow:inset 0 0 0 2px #f5c542}
+#pr{position:fixed;inset:0;pointer-events:none;z-index:30;display:none}
+#pr.show{display:block}
+#prc{position:absolute;inset:0;width:100%;height:100%}
+.prb{position:absolute;left:50%;top:42%;width:min(84vw,330px);transform:translate(-50%,-50%);text-align:center;padding:22px 18px 18px;border-radius:22px;color:#3d2600;
+ background:radial-gradient(120% 90% at 50% 0%,#fff7d1 0%,#ffd970 45%,#f0b429 100%);box-shadow:0 18px 50px rgba(0,0,0,.35),inset 0 0 0 2px rgba(255,255,255,.6);overflow:hidden;animation:prpop .6s cubic-bezier(.2,1.4,.4,1) both}
+.prg{position:absolute;left:50%;top:50%;width:520px;height:520px;margin:-260px 0 0 -260px;background:repeating-conic-gradient(rgba(255,255,255,.35) 0 9deg,transparent 9deg 22deg);animation:prspin 6s linear infinite;z-index:0}
+.prb>*:not(.prg){position:relative;z-index:1}
+.prt{width:84px;height:84px;padding:10px;box-sizing:border-box;border-radius:50%;background:radial-gradient(circle,#fff 0 55%,rgba(255,255,255,.5) 56% 68%,transparent 70%);display:block;margin:0 auto 6px;filter:drop-shadow(0 3px 4px rgba(120,70,0,.4));animation:prbounce .9s ease-out .15s both}
+.prb b{display:block;font-size:24px;letter-spacing:-.01em;margin-bottom:4px}
+#prn{display:block;font-weight:700;font-size:15px;margin-bottom:6px}
+#prs{display:block;font-size:14px;white-space:pre-line}
+#pr.show .prb{animation:prpop .6s cubic-bezier(.2,1.4,.4,1) both,prout .4s ease-in 2.8s forwards}
+@keyframes prpop{from{transform:translate(-50%,-50%) scale(.3) rotate(-8deg);opacity:0}to{transform:translate(-50%,-50%) scale(1) rotate(0);opacity:1}}
+@keyframes prout{to{transform:translate(-50%,-60%) scale(.9);opacity:0}}
+@keyframes prspin{to{transform:rotate(360deg)}}
+@keyframes prbounce{0%{transform:translateY(-30px) scale(.6);opacity:0}60%{transform:translateY(4px) scale(1.08);opacity:1}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){.prg,.prt{animation:none}#pr.show .prb{animation:prout .4s ease-in 2.8s forwards}}
+body.wide{max-width:900px}
+.nav{display:flex;gap:8px;margin-bottom:12px}
+.nav button{flex:1;background:var(--sf);border:1px solid var(--ln);border-radius:10px;padding:9px;color:var(--ink);font-weight:600}
+.nav button.on,.sm.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+.hh{font-size:17px;margin:16px 0 8px}
+.hr{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px}
+.ch{width:100%;height:auto;display:block}
+select{font:inherit;padding:9px 8px;border:1px solid var(--ln);border-radius:8px;background:var(--sf);color:var(--ink);max-width:100%}
+#hist .row{flex-wrap:wrap;margin-bottom:8px}
+</style>
+</head>
+<body>
+<h1>Träningslogg</h1>
+<div class="nav"><button class="on" data-view="train">Träna</button><button data-view="hist">Historik</button><button data-view="mall">Mall</button></div>
+<p class="msg" id="st" style="margin:-4px 0 10px"></p>
+<div id="train">
+<p class="sub" id="sub"></p>
+<div class="tabs" id="tabs"></div>
+<div id="list"></div>
+<button class="fin" id="fin">Avsluta pass</button>
+<p class="msg" id="msg"></p>
+</div>
+<div id="hist" hidden></div>
+<div id="rdlg" class="dlgw" hidden role="dialog" aria-modal="true" aria-labelledby="rdt"><div class="dlgb"><h2 id="rdt">Rapport till tränare</h2><p>Hur ska rapporten skickas? Appen kommer ihåg ditt val.</p><div id="rdm"></div><label id="rdtol" class="fl"><span id="rdtot"></span><input id="rdto" class="mi" autocomplete="off"></label><label class="fl"><span>Vad ska ingå?</span><select id="rdp"></select></label><p class="msg" id="rderr" style="color:#c0362c"></p><div class="row"><button class="sm" data-rdno="1">Avbryt</button><button class="sm" data-rdok="save">Spara</button><button class="danger" style="background:var(--ac);color:var(--acx)" data-rdok="send">Spara och skicka</button></div></div></div>
+<div id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgt"><div class="dlgb"><h2 id="dlgt">Ta bort all historik?</h2><p id="dlgm"></p><div class="row"><button class="sm" data-hallno="1">Avbryt</button><button class="danger" data-hallyes="1">Ja, ta bort allt</button></div></div></div>
+<div id="mall" hidden></div>
+<div id="pr" aria-live="polite"><canvas id="prc"></canvas><div class="prb"><div class="prg"></div><svg class="prt" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe58a"/><stop offset=".55" stop-color="#f5c542"/><stop offset="1" stop-color="#c98a0c"/></linearGradient></defs><path d="M18 8h28v14c0 9-6 16-14 16s-14-7-14-16z" fill="url(#gold)"/><path d="M18 12H9c0 9 4 14 10 15M46 12h9c0 9-4 14-10 15" fill="none" stroke="url(#gold)" stroke-width="4" stroke-linecap="round"/><rect x="28" y="37" width="8" height="9" fill="url(#gold)"/><rect x="19" y="46" width="26" height="8" rx="2" fill="url(#gold)"/><path d="M27 14l-3 8" stroke="#fff8d6" stroke-width="3" stroke-linecap="round" opacity=".8"/></svg><b>Nytt personbästa!</b><span id="prn"></span><span id="prs"></span></div></div>
+<div id="tm"><div class="t"><span>Vila</span><span id="tt">2:00</span><button class="sm" id="tskip">Hoppa över</button></div><input type="range" id="tr" min="0" max="120" step="0.1" value="120" tabindex="-1" aria-label="Vilotid kvar"></div>
+<script>
+const X=(s)=>s.split(",").flatMap(p=>{const[a,b]=p.split("x");return Array(+a).fill(b)});
+const PLAN=[
+{n:"Lower 1",d:"Måndag",e:[["Gynekolog insida","3x10-12"],["Benspark","1x8-10,1x12-15"],["Hacksquat","1x6-8,1x10-12"],["Hip thrust","1x6-8,2x10-12"],["Enbens benpress","1x8-10,1x12-15"],["Glute medius kickback i kabel","2x10-12"]]},
+{n:"Upper 1",d:"Tisdag",e:[["Kabelcrunches","3x12-15"],["Pecdec","2x6-8,1x10-12"],["Bröstpress i smithmaskin","1x6-8,1x10-12"],["Sidlyft med hantlar","3x10-12"],["Axelpress maskin","2x8-10"],["Rear delt fly i kabel","2x10-12"],["Tricep extension i kabel","2x8-10,1x12-15"],["Overhead extension i kabel","2x8-10,1x12-15"]]},
+{n:"Lower 2",d:"Torsdag",e:[["Gynekolog utsida","3x10-12"],["Liggande lårcurl","3x8-10"],["Utfall i smithmaskin","1x6-8,1x10-12"],["Hip thrust","2x8-10,1x12-15"],["Kickback maskin","2x8-10,1x12-15"],["Sittande lårcurl","2x8-12"]]},
+{n:"Upper 2",d:"Fredag",e:[["Kabelcrunches","3x12-15"],["Pendleyrow i smith","1x6-8,1x10-12"],["Latsdrag","2x8-10,1x12-15"],["Latsdrag med neutralt grepp","1x6-8,1x10-12"],["Enarms rodd i kabel","1x6-8,1x10-12"],["Teres major pulldown","2x10-12"],["Preachercurl","2x8-10,1x12-15"],["Bicepcurl med hantel","3x10-15"]]}
+].map(p=>({n:p.n,d:p.d,e:p.e.map(([n,s])=>({n,r:X(s)}))}));
+
+let S=null,cur=0,db=null,docRef=null,timer=null,saveT=null,app=null,hcol=null,saveP=Promise.resolve();
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const topOf=r=>+String(r).split("-").pop();
+const LB=0.45359237,f2=v=>String(Math.round(v*100)/100);
+const pnum=v=>{const t=String(v).trim().replace(",",".");if(t===""||!/^\d*\.?\d+$/.test(t))return null;return+t};
+function toKg(v,u){if(u!=="lb")return v;const n=pnum(v);return n===null?String(v).trim():f2(Math.round(n*LB/0.25)*0.25)}
+function showW(w,u){if(u!=="lb")return w;const n=pnum(w);return n===null?w:f2(Math.round(n/LB/0.5)*0.5)}
+
+function suggested(){const h=S.history,l=h[h.length-1];return l&&l.p>=0&&S.plan.length?(l.p+1)%S.plan.length:0}
+function lastFor(name){for(let i=S.history.length-1;i>=0;i--){const e=S.history[i].e.find(x=>x.n===name);if(e&&e.s.length)return e.s}return null}
+function sugWeight(name,i){const l=lastFor(name);if(!l)return"";const s=l[Math.min(i,l.length-1)];if(!s||s.w==="")return"";
+ const up=l.every(x=>x.r!==""&&+x.r>=topOf(x.g));return up?String(Math.round((+s.w+2.5)*100)/100):String(s.w)}
+const uL=u=>u==="lb"?"lb":"kg";
+function fW(kg,u){return(u==="lb"?Math.round(kg/LB/0.5)*0.5:Math.round(kg*100)/100).toLocaleString("sv-SE")}
+function fV(kg,u){return(u==="lb"?Math.round(kg/LB):Math.round(kg*100)/100).toLocaleString("sv-SE")}
+function hintFor(name,u){const l=lastFor(name);if(!l)return"Ingen tidigare logg";
+ const t=l.map(x=>{const n=pnum(x.w);return(n===null?(x.w||"?"):fW(n,u))+"×"+(x.r||"?")}).join(", ");const up=l.every(x=>x.r!==""&&+x.r>=topOf(x.g));return"Förra: "+t+" "+uL(u)+"×reps"+(up?" – öka vikten":"")}
+function histMax(name){let mw=0,mv=0;S.history.forEach(h=>h.e.forEach(x=>{if(x.n!==name)return;x.s.forEach(y=>{const w=nn(y.w),v=w*nn(y.r);if(w>mw)mw=w;if(v>mv)mv=v})}));return{mw,mv}}
+function pbText(name,u){const{mw,mv}=histMax(name);
+ if(!mw&&!mv)return"Personbästa: inget ännu";
+ return"Personbästa: max vikt "+fW(mw,u)+" "+uL(u)+" · max volym per set "+fV(mv,u)+" "+uL(u)}
+function recFor(ei,si){const dr=draft(),x=dr[ei],y=x&&x.s[si];if(!y||!y.ok)return null;
+ const h=histMax(x.n);if(!h.mw&&!h.mv)return null;let bw=h.mw,bv=h.mv;
+ dr.forEach((e,i)=>{if(e.n!==x.n)return;e.s.forEach((z,j)=>{if(!z.ok||i>ei||(i===ei&&j>=si))return;const w=nn(z.w),v=w*nn(z.r);if(w>bw)bw=w;if(v>bv)bv=v})});
+ const w=nn(y.w),v=w*nn(y.r),r={};if(w>bw)r.w=[w,bw];if(v>bv)r.v=[v,bv];return(r.w||r.v)?r:null}
+const EXDB={
+"Framsida lår":["Benspark","Hacksquat","Enbens benpress","Benpress","Utfall i smithmaskin","Bulgarian split squat","Goblet squat","Frontböj"],
+"Baksida lår":["Liggande lårcurl","Sittande lårcurl","Stående lårcurl","Raka marklyft","Rumänska marklyft med hantlar","Good morning"],
+"Säte":["Hip thrust","Kickback maskin","Glute medius kickback i kabel","Hip thrust i smithmaskin","Sumo marklyft","Kabel-kickback"],
+"Insida/utsida lår":["Gynekolog insida","Gynekolog utsida","Adduktormaskin","Abduktion i kabel","Sidoliggande benlyft"],
+"Bröst":["Pecdec","Bröstpress i smithmaskin","Bröstpress maskin","Hantelpress på bänk","Lutande hantelpress","Kabelflyes","Armhävningar"],
+"Axlar":["Sidlyft med hantlar","Sidlyft i kabel","Axelpress maskin","Axelpress med hantlar","Rear delt fly i kabel","Rear delt fly i maskin","Face pulls","Arnoldpress"],
+"Rygg":["Latsdrag","Latsdrag med neutralt grepp","Pendleyrow i smith","Enarms rodd i kabel","Teres major pulldown","Sittande rodd","Maskinrodd","Hantelrodd","Raka armar pulldown"],
+"Triceps":["Tricep extension i kabel","Overhead extension i kabel","Pushdown med rep","Hantel overhead extension","Dips i maskin","Smal bröstpress"],
+"Biceps":["Preachercurl","Bicepcurl med hantel","Bicepcurl i kabel","Hammarcurl","Incline curl","Curl med skivstång"],
+"Mage":["Kabelcrunches","Liggande benlyft","Hängande knälyft","Plankan","Ab wheel","Sidoböj med hantel"],
+"Vader":["Vadpress","Stående vadlyft","Sittande vadlyft"]};
+function groupOf(n){for(const g in EXDB)if(EXDB[g].includes(n))return g;return""}
+function draft(){if(!S.drafts[cur]){S.drafts[cur]=S.plan[cur].e.map((e,i)=>({n:e.n,pi:i,c:e.c||"",u:e.u==="lb"?"lb":"kg",s:e.r.map((g,j)=>({g,w:sugWeight(e.n,j),r:"",ok:false}))}))}
+ S.drafts[cur].forEach((x,i)=>{if(x.pi===undefined){x.pi=i;x.c=(S.plan[cur].e[i]&&S.plan[cur].e[i].c)||""}});return S.drafts[cur]}
+
+function render(){
+ const sg=suggested();
+ $("sub").textContent="Föreslaget pass: "+S.plan[sg].n+" ("+S.plan[sg].d+")";
+ $("tabs").innerHTML=S.plan.map((p,i)=>`<button class="tab${i===cur?" on":""}" data-tab="${i}"><b>${esc(p.n)}</b>${esc(p.d)}${i===sg?"<small>nästa</small>":""}</button>`).join("");
+ $("list").innerHTML=draft().map((e,ei)=>`<div class="ex">${exHead(e,ei)}<p class="hint">${esc(hintFor(e.n,e.u))}</p><p class="pb">${esc(pbText(e.n,e.u))}</p><textarea class="cm" rows="1" placeholder="Kommentar, t.ex. ange vikt per sida" data-c="${ei}">${esc(e.c||"")}</textarea>`+
+  e.s.map((s,si)=>`<div class="set${s.ok?" done":""}${s.ok&&recFor(ei,si)?" pr":""}"><span class="n">${si+1}</span>
+  <input inputmode="decimal" placeholder="${e.u==="lb"?"lb":"kg"}" value="${esc(showW(s.w,e.u))}" data-f="w" data-e="${ei}" data-s="${si}">
+  <input inputmode="numeric" placeholder="${esc(s.g)}" value="${esc(s.r)}" data-f="r" data-e="${ei}" data-s="${si}">
+  <button class="go" data-ok="${ei}.${si}">${s.ok?"Ångra":"Klart"}</button><button class="xb" data-ds="${ei}.${si}" title="Ta bort set">×</button></div>`).join("")+
+  `<div class="row"><button class="sm" data-add="${ei}">+ Set</button><button class="sm" data-unit="${ei}" title="Byt enhet för inmatning">${e.u==="lb"?"Visar lb · byt till kg":"Visar kg · byt till lb"}</button><button class="sm nb${e.note?" on":""}" data-notet="${ei}">Anteckning</button></div>`+(e.note||openNotes.has(ei)?`<textarea class="cm nt" rows="2" placeholder="Anteckning som bara gäller det här passet" data-note="${ei}">${esc(e.note||"")}</textarea>`:"")+`</div>`).join("");
+}
+const cl=v=>v==null?v:JSON.parse(JSON.stringify(v));
+const to=ms=>new Promise((_,r)=>setTimeout(()=>r(new Error("timeout")),ms));
+let Q={app:false,h:{}},fresh=false,syncing=false,flushT=null;
+function qload(){try{const q=JSON.parse(localStorage.getItem("tlogq")||"null");if(q&&q.h)Q=q}catch(e){}}
+function qsave(){try{localStorage.setItem("tlogq",JSON.stringify(Q))}catch(e){}}
+function lsave(){try{localStorage.setItem("tlog",JSON.stringify(S))}catch(e){}}
+function qn(){return(Q.app?1:0)+Object.keys(Q.h).length}
+function status(){const el=$("st");if(!el)return;if(!window.claude){el.textContent="Sparas på den här enheten";return}const n=qn(),off=navigator.onLine===false;
+ el.textContent=off?"Offline: allt sparas på enheten"+(n?" ("+n+" väntar på synk)":""):!app?"Ingen kontakt med kontot: sparat på enheten, försöker igen":n?"Synkar… ("+n+")":"Synkad"}
+function sched(ms){clearTimeout(flushT);flushT=setTimeout(sync,ms||400)}
+function save(){Q.app=true;lsave();qsave();status();sched(400)}
+function hbody(h){return{ts:h.ts,date:h.date,p:h.p,pn:h.pn||"",e:h.e}}
+function hput(h){if(!h.id){save();return}Q.h[h.id]="s";lsave();qsave();status();sched(400)}
+function hdel(h){if(!h.id){save();return}Q.h[h.id]="d";lsave();qsave();status();sched(400)}
+async function connect(){if(app)return true;
+ try{const u=await claude.use("user"),d=await claude.use("db");if(!u||!d)return false;const id=await u.id();if(!id)return false;
+  app=d.doc("data/users/"+id+"/app");hcol=app.collection("history");return true}catch(e){return false}}
+async function mergeRemote(){try{const hs=await Promise.race([hcol.orderBy("ts").limit(1000).get(),to(10000)]);
+ const have=new Set(S.history.map(h=>h.id));let n=0;
+ hs.docs.forEach(x=>{if(have.has(x.id)||Q.h[x.id]==="d")return;S.history.push({id:x.id,...cl(x.data())});n++});
+ if(n){grab();S.history.sort((a,b)=>(a.ts||0)-(b.ts||0));lsave();if(view==="hist")renderHist();else if(view==="train")render()}}catch(e){}}
+async function adoptRemote(){const s=await Promise.race([app.get(),to(10000)]);
+ grab();if(s.exists){const a=cl(s.data()),ld=S.drafts||{};let keep=false;S.plan=a.plan;S.drafts=a.drafts||{};if(a.settings)S.settings=a.settings;
+  Object.keys(ld).forEach(k=>{if(Array.isArray(ld[k])&&ld[k].some(x=>x.s.some(y=>y.r!==""||y.ok||y.w!==""))){S.drafts[k]=ld[k];keep=true}});Q.app=keep;qsave()}else Q.app=true;
+ fresh=false;lsave();if(view==="train")render();else if(view==="mall")renderMall()}
+async function flush(){
+ if(Q.app){Q.app=false;qsave();try{await Promise.race([app.set({v:2,plan:S.plan,drafts:S.drafts,settings:S.settings||{}}),to(10000)])}catch(e){Q.app=true;qsave();throw e}}
+ for(const id of Object.keys(Q.h)){const op=Q.h[id],h=S.history.find(x=>x.id===id);delete Q.h[id];qsave();
+  try{await Promise.race([(op==="d"||!h)?hcol.doc(id).delete():hcol.doc(id).set(hbody(h)),to(10000)])}catch(e){if(Q.h[id]===undefined)Q.h[id]=op;qsave();throw e}}}
+async function sync(){if(syncing)return;syncing=true;let again=false;
+ try{if(navigator.onLine===false){status();return}
+  if(!app){if(!(await connect())){status();return}if(fresh)await adoptRemote();await mergeRemote()}
+  status();await flush();again=qn()>0}
+ catch(e){again=false}
+ finally{syncing=false;status();if(again)sched(200)}}
+window.addEventListener("online",()=>{status();sched(200)});
+window.addEventListener("offline",status);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)sched(300)});
+setInterval(()=>{if(S&&(qn()||!app))sched(200)},30000);
+
+function startTimer(){clearInterval(timer);const end=Date.now()+120000,tm=$("tm");tm.classList.add("show");
+ const tick=()=>{const left=Math.max(0,end-Date.now());$("tr").value=left/1000;$("tr").style.setProperty("--p",(left/1200)+"%");const s=Math.ceil(left/1000);
+  $("tt").textContent=left?Math.floor(s/60)+":"+String(s%60).padStart(2,"0"):"Klart – kör nästa set";
+  if(!left){clearInterval(timer);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}setTimeout(()=>{if(!timer||Date.now()>=end)tm.classList.remove("show")},5000)}};
+ tick();timer=setInterval(tick,200)}
+$("tskip").onclick=()=>{clearInterval(timer);$("tm").classList.remove("show")};
+let prT=null,prA=null;
+function celebrate(rc,x){const u=x.u,L=uL(u),el=$("pr"),lines=[];
+ if(rc.w)lines.push("Max vikt: "+fW(rc.w[0],u)+" "+L+" (förut "+fW(rc.w[1],u)+")");
+ if(rc.v)lines.push("Max volym per set: "+fV(rc.v[0],u)+" "+L+" (förut "+fV(rc.v[1],u)+")");
+ $("prn").textContent=x.n;$("prs").textContent=lines.join("\n");
+ el.classList.remove("show");void el.offsetWidth;el.classList.add("show");
+ try{navigator.vibrate&&navigator.vibrate([60,40,60,40,180])}catch(e){}
+ clearTimeout(prT);prT=setTimeout(()=>el.classList.remove("show"),3200);
+ if(!matchMedia("(prefers-reduced-motion: reduce)").matches)confetti()}
+function confetti(){const c=$("prc"),g=c.getContext("2d"),dpr=Math.min(2,window.devicePixelRatio||1),W=innerWidth,H=innerHeight;
+ c.width=W*dpr;c.height=H*dpr;g.setTransform(dpr,0,0,dpr,0,0);
+ const cs=getComputedStyle(document.documentElement),ac=cs.getPropertyValue("--ac").trim()||"#0f766e";
+ const col=[ac,"#f5c542","#ffd970","#ff7a59","#ffffff","#7dd3fc"],P=[];
+ for(let i=0;i<160;i++){const a=-Math.PI/2+(Math.random()-.5)*Math.PI*1.1,sp=6+Math.random()*9;
+  P.push({x:W/2,y:H*.42,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp,s:5+Math.random()*7,r:Math.random()*6,vr:(Math.random()-.5)*.4,c:col[i%col.length],q:Math.random()<.3})}
+ cancelAnimationFrame(prA);const t0=performance.now();
+ const step=t=>{const k=(t-t0)/1000;g.clearRect(0,0,W,H);
+  P.forEach(p=>{p.vy+=.32;p.vx*=.985;p.vy*=.985;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;g.save();g.globalAlpha=Math.max(0,1-k/3);g.translate(p.x,p.y);g.rotate(p.r);g.fillStyle=p.c;
+   if(p.q){g.beginPath();g.arc(0,0,p.s/2,0,7);g.fill()}else g.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);g.restore()});
+  if(k<3)prA=requestAnimationFrame(step);else g.clearRect(0,0,W,H)};prA=requestAnimationFrame(step)}
+function wipeHistory(){const all=S.history;S.history=[];pend=-1;all.forEach(h=>{if(h.id)Q.h[h.id]="d"});lsave();qsave();status();sched(300);renderHist();
+ if(hcol)Promise.race([hcol.orderBy("ts").limit(1000).get(),to(10000)]).then(hs=>{hs.docs.forEach(x=>{Q.h[x.id]="d"});qsave();status();sched(200)}).catch(()=>{});
+ $("msg").textContent="All historik är borttagen."}
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape"){$("dlg").hidden=true;$("rdlg").hidden=true}});
+let openNotes=new Set();
+/* ---- rapport till tränare ---- */
+function repSet(){S.settings=S.settings||{};return S.settings.report||null}
+const RP={last:"Senaste passet",w4:"Senaste 4 veckorna",m3:"Senaste 3 månaderna",all:"All historik"};
+const RM={email:"E-post",messenger:"Messenger",share:"Välj i dela-menyn varje gång"};
+function repEntries(per){const H=S.history.slice().sort((a,b)=>(a.ts||0)-(b.ts||0));if(!H.length)return[];
+ if(per==="last")return[H[H.length-1]];if(per==="all")return H;
+ const days=per==="w4"?28:91,cut=new Date(Date.now()-days*864e5).toISOString().slice(0,10);return H.filter(h=>(h.date||"")>=cut)}
+function repData(per){const H=S.history.slice().sort((a,b)=>(a.ts||0)-(b.ts||0)),keep=new Set(repEntries(per).map(h=>h.id)),best={},out=[];
+ H.forEach(h=>{const ents=h.e.map(e=>{const b=best[e.n]||(best[e.n]={w:0,v:0,seen:false});let pw=false,pv=false;
+   const sets=e.s.map(y=>{const w=nn(y.w),v=w*nn(y.r);let p="";if(b.seen&&w>b.w){pw=true;p+="w"}if(b.seen&&v>b.v){pv=true;p+="v"}if(w>b.w)b.w=w;if(v>b.v)b.v=v;return{w:y.w,r:y.r,g:y.g,p}});
+   b.seen=true;return{n:e.n,s:sets,c:e.c||"",note:e.note||"",pw,pv}});
+  if(keep.has(h.id))out.push({date:h.date,pn:(S.plan[h.p]&&S.plan[h.p].n)||h.pn||"Pass",e:ents})});
+ return out}
+function repSummary(d,per){if(!d.length)return"";const a=d[0].date,b=d[d.length-1].date,recs=[];
+ d.forEach(h=>h.e.forEach(e=>{if(e.pw){const m=Math.max(...e.s.map(y=>nn(y.w)));recs.push(e.n+" "+fmt(m)+" kg")}}));
+ return"Träningsrapport "+(a===b?a:a+" – "+b)+": "+d.length+" pass."+(recs.length?" Nya rekord: "+[...new Set(recs)].join(", ")+".":"")+"\nÖppna den bifogade filen i en webbläsare för att se historik och grafer."}
+function reportMain(){
+ const D=JSON.parse(document.getElementById("data").textContent),$=id=>document.getElementById(id);
+ const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const nn=v=>parseFloat(String(v).replace(",","."))||0,fmt=v=>(Math.round(v*100)/100).toLocaleString("sv-SE");
+ const ML={w:"Max vikt (kg)",v:"Max volym per set (kg)",t:"Total volym per pass (kg)"};let hx="",hm="w";
+ function metric(e,m){let w=0,mv=0,tv=0;e.s.forEach(y=>{const a=nn(y.w),v=a*nn(y.r);if(a>w)w=a;if(v>mv)mv=v;tv+=v});return m==="w"?w:m==="v"?mv:tv}
+ function chart(name){const pts=[];D.h.forEach(h=>{const e=h.e.find(x=>x.n===name);if(e)pts.push({d:h.date,v:metric(e,hm)})});
+  if(!pts.length)return"";const W=600,H=220,L=52,R=14,T=12,B=28;let lo=Math.min(...pts.map(p=>p.v)),hi=Math.max(...pts.map(p=>p.v));if(lo===hi){lo=lo*0.9;hi=hi*1.1+1}
+  const x=i=>L+(pts.length===1?(W-L-R)/2:i*(W-L-R)/(pts.length-1)),y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));
+  const g=[lo,(lo+hi)/2,hi].map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" style="stroke:var(--ln)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" style="fill:var(--mut)">${fmt(v)}</text>`).join("");
+  const dots=pts.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.v)}" r="4" style="fill:var(--ac)"><title>${esc(p.d)}: ${fmt(p.v)} kg</title></circle>`).join("");
+  return`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto">${g}<polyline points="${pts.map((p,i)=>x(i)+","+y(p.v)).join(" ")}" fill="none" style="stroke:var(--ac)" stroke-width="2.5"/>${dots}<text x="${L}" y="${H-8}" font-size="11" style="fill:var(--mut)">${esc(pts[0].d)}</text>${pts.length>1?`<text x="${W-R}" y="${H-8}" text-anchor="end" font-size="11" style="fill:var(--mut)">${esc(pts[pts.length-1].d)}</text>`:""}</svg>`}
+ function render(){const ns=[...new Set(D.h.flatMap(h=>h.e.map(e=>e.n)))].sort((a,b)=>a.localeCompare(b,"sv"));if(!ns.includes(hx))hx=ns[0];
+  const recs=[];D.h.forEach(h=>h.e.forEach(e=>{if(e.pw||e.pv)recs.push(`<li><b>${esc(e.n)}</b> · ${esc(h.date)}${e.pw?` · max vikt ${fmt(Math.max(...e.s.map(y=>nn(y.w))))} kg`:""}${e.pv?` · max volym per set ${fmt(Math.max(...e.s.map(y=>nn(y.w)*nn(y.r))))} kg`:""}</li>`)}));
+  let o=`<div class="card"><div class="stats"><div><b>${D.h.length}</b>pass</div><div><b>${recs.length}</b>rekord</div><div><b>${ns.length}</b>övningar</div></div>${recs.length?`<h3>Nya personbästa</h3><ul class="recs">${recs.join("")}</ul>`:""}</div>`;
+  if(ns.length)o+=`<h2>Utveckling</h2><div class="card"><select id="sel">${ns.map(n=>`<option${n===hx?" selected":""}>${esc(n)}</option>`).join("")}</select><div class="btns">${["w","v","t"].map(m=>`<button data-m="${m}" class="${hm===m?"on":""}">${ML[m]}</button>`).join("")}</div>${chart(hx)}</div>`;
+  o+=`<h2>Genomförda pass</h2>`;
+  for(let i=D.h.length-1;i>=0;i--){const p=D.h[i];o+=`<div class="card"><h3>${esc(p.date)} · ${esc(p.pn)}</h3>`+p.e.map(e=>`<div class="ex"><b>${esc(e.n)}</b>${e.pw||e.pv?' <span class="pb">PB</span>':""}<div class="sets">${e.s.map(y=>`<span class="${y.p?"p":""}">${esc((y.w||"?")+" kg × "+(y.r||"?"))}</span>`).join("")}</div>${e.c?`<div class="c">Kommentar: ${esc(e.c)}</div>`:""}${e.note?`<div class="nt">Anteckning: ${esc(e.note)}</div>`:""}</div>`).join("")+`</div>`}
+  $("app").innerHTML=o}
+ document.addEventListener("click",e=>{const b=e.target.closest("button[data-m]");if(b){hm=b.dataset.m;render()}});
+ document.addEventListener("change",e=>{if(e.target.id==="sel"){hx=e.target.value;render()}});
+ render()}
+const REPCSS=`:root{--bg:#eef1f4;--sf:#fff;--ink:#14202b;--mut:#5b6b79;--ln:#d5dce3;--ac:#0f766e}@media (prefers-color-scheme:dark){:root{--bg:#0e1419;--sf:#17202a;--ink:#e8eef3;--mut:#93a4b3;--ln:#2a3744;--ac:#2dd4bf}}
+*{box-sizing:border-box}body{margin:0 auto;max-width:860px;padding:16px 14px 40px;background:var(--bg);color:var(--ink);font:16px/1.45 -apple-system,"Segoe UI",Roboto,sans-serif}
+h1{font-size:24px;margin:8px 0 2px}.sub{color:var(--mut);margin:0 0 14px}h2{font-size:18px;margin:22px 0 8px}h3{font-size:16px;margin:0 0 8px}
+.card{background:var(--sf);border:1px solid var(--ln);border-radius:12px;padding:14px;margin-bottom:12px}.stats{display:flex;gap:10px;text-align:center}.stats div{flex:1;background:var(--bg);border-radius:10px;padding:10px;color:var(--mut);font-size:13px}.stats b{display:block;font-size:24px;color:var(--ink)}
+.recs{margin:0;padding-left:20px}.recs li{margin:3px 0}select{font:inherit;padding:8px;border:1px solid var(--ln);border-radius:8px;background:var(--sf);color:var(--ink);max-width:100%}
+.btns{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.btns button{font:inherit;font-size:14px;padding:6px 10px;border:1px solid var(--ln);border-radius:8px;background:transparent;color:var(--mut);cursor:pointer}.btns button.on{background:var(--ac);border-color:var(--ac);color:#fff}
+.ex{padding:8px 0;border-top:1px solid var(--ln)}.ex:first-of-type{border-top:0}.sets{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}.sets span{background:var(--bg);border-radius:6px;padding:2px 8px;font-size:14px}.sets span.p{box-shadow:inset 0 0 0 2px #f5c542}
+.pb{background:linear-gradient(#ffe58a,#f5c542);color:#5a3a00;font-size:11px;font-weight:800;border-radius:4px;padding:1px 5px}.c{color:var(--mut);font-size:14px;margin-top:4px}.nt{font-size:14px;margin-top:4px;padding:6px 8px;border-left:3px solid var(--ac);background:var(--bg);border-radius:4px}
+footer{color:var(--mut);font-size:12px;margin-top:20px}`;
+function reportHTML(d,per){const a=d[0].date,b=d[d.length-1].date,made=new Date().toISOString().slice(0,10);
+ const json=JSON.stringify({h:d}).replace(/</g,"\\u003c");
+ return`<!DOCTYPE html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Träningsrapport ${esc(a===b?a:a+" – "+b)}</title><style>${REPCSS}</style></head><body><h1>Träningsrapport</h1><p class="sub">${esc(RP[per]||"")} · ${esc(a===b?a:a+" – "+b)} · skapad ${made}</p><div id="app"></div><footer>Skapad med Träningslogg. Alla vikter i kg. Guldmarkerade set är nya personbästa.</footer><script type="application/json" id="data">${json}<\/script><script>(${reportMain.toString()})()<\/script></body></html>`}
+function repDialog(){const r=repSet()||{m:"email",to:"",per:"w4"};
+ $("rdm").innerHTML=Object.keys(RM).map(k=>`<label class="rad"><input type="radio" name="rm" value="${k}"${r.m===k?" checked":""}> ${RM[k]}</label>`).join("");
+ $("rdp").innerHTML=Object.keys(RP).map(k=>`<option value="${k}"${r.per===k?" selected":""}>${RP[k]}</option>`).join("");
+ $("rdto").value=r.to||"";repLabel();$("rdlg").hidden=false}
+function repLabel(){const m=(document.querySelector('input[name="rm"]:checked')||{}).value;$("rdtol").hidden=m==="share";
+ $("rdtot").textContent=m==="messenger"?"Tränarens namn eller Messenger-användarnamn":"Tränarens e-postadress";$("rdto").type=m==="email"?"email":"text"}
+function repSave(){const m=(document.querySelector('input[name="rm"]:checked')||{}).value||"share",to=$("rdto").value.trim(),per=$("rdp").value;
+ if(m==="email"&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)){$("rderr").textContent="Skriv en giltig e-postadress.";return false}
+ if(m==="messenger"&&!to){$("rderr").textContent="Skriv vem rapporten ska till.";return false}
+ $("rderr").textContent="";S.settings=S.settings||{};S.settings.report={m,to,per};save();$("rdlg").hidden=true;renderHist();return true}
+async function repSend(){const r=repSet();if(!r){repDialog();return}const msg=$("rmsg"),d=repData(r.per);
+ if(!d.length){msg.textContent="Det finns inga pass i den valda perioden.";return}
+ const html=reportHTML(d,r.per),text=repSummary(d,r.per),fn="traningsrapport-"+new Date().toISOString().slice(0,10)+".html",who=r.to||"tränaren";
+ if(r.to)try{await navigator.clipboard.writeText(r.to)}catch(e){}
+ let file=null;try{file=new File([html],fn,{type:"text/html"})}catch(e){}
+ if(file&&navigator.canShare&&navigator.canShare({files:[file]})){
+  try{await navigator.share({files:[file],title:"Träningsrapport",text});msg.textContent="Rapporten är delad."+(r.to?" ("+who+")":"");return}
+  catch(e){if(e&&e.name==="AbortError"){msg.textContent="Delningen avbröts.";return}}}
+ let ok=false;
+ if(window.claude){try{const dl=await claude.use("downloads");if(dl){await dl.save({filename:fn,data:html});ok=true}}catch(e){}}
+ else{try{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([html],{type:"text/html"}));a.download=fn;document.body.appendChild(a);a.click();a.remove();ok=true}catch(e){}}
+ if(!ok){msg.textContent="Rapporten kunde inte sparas här.";return}
+ let link="";if(!window.claude&&r.m==="email")link=`<a class="sm" href="mailto:${encodeURIComponent(r.to)}?subject=${encodeURIComponent("Träningsrapport")}&body=${encodeURIComponent(text+"\n\n(Bifoga filen "+fn+")")}">Öppna mejl till ${esc(r.to)}</a>`;
+ else if(!window.claude&&r.m==="messenger"&&/^[A-Za-z0-9.]+$/.test(r.to))link=`<a class="sm" target="_blank" rel="noopener" href="https://m.me/${encodeURIComponent(r.to)}">Öppna Messenger</a>`;
+ msg.innerHTML=esc("Rapporten är sparad som filen "+fn+". Skicka den till "+who+(r.m==="email"?" med e-post":r.m==="messenger"?" via Messenger":"")+" och bifoga filen."+(r.to?" Mottagaren är kopierad, så du kan klistra in den.":""))+(link?" "+link:"")}
+
+function grab(){if(!S||view!=="train")return;const dr=S.drafts[cur];if(!dr)return;
+ document.querySelectorAll("#list [data-f]").forEach(el=>{const x=dr[+el.dataset.e],y=x&&x.s[+el.dataset.s];if(y)y[el.dataset.f]=el.dataset.f==="w"?toKg(el.value,x.u):el.value});
+ document.querySelectorAll("#list [data-c]").forEach(el=>{const x=dr[+el.dataset.c];if(x)x.c=el.value});
+ document.querySelectorAll("#list [data-note]").forEach(el=>{const x=dr[+el.dataset.note];if(x)x.note=el.value})}
+
+document.addEventListener("click",ev=>{const t=ev.target.closest("button");if(!t||!S)return;const d=t.dataset;grab();
+ if(d.tab!==undefined){cur=+d.tab;pendEx=-1;swp=-1;openNotes.clear();render()}
+ else if(d.notet!==undefined){const i=+d.notet,x=draft()[i];if(openNotes.has(i)&&!(x&&x.note)){openNotes.delete(i)}else openNotes.add(i);render();const ta=document.querySelector(`[data-note="${i}"]`);if(ta)ta.focus()}
+ else if(d.unit!==undefined){const x=draft()[+d.unit];x.u=x.u==="lb"?"kg":"lb";const pe=x.pi>=0?S.plan[cur].e[x.pi]:null;if(pe)pe.u=x.u;save();render()}
+ else if(d.ok){const[e,s]=d.ok.split(".").map(Number),x=draft()[e].s[s];x.ok=!x.ok;
+  if(x.ok){if(x.r==="")x.r=String(topOf(x.g));startTimer()}save();
+  const row=t.closest(".set");if(row){row.classList.toggle("done",x.ok);t.textContent=x.ok?"Ångra":"Klart";const ii=row.querySelectorAll("input");if(ii[0])ii[0].value=showW(x.w,draft()[e].u);if(ii[1])ii[1].value=x.r;const rc=x.ok?recFor(e,s):null;row.classList.toggle("pr",!!rc);if(rc)celebrate(rc,draft()[e])}else render()}
+ else if(d.add!==undefined){const e=draft()[+d.add],l=e.s[e.s.length-1];e.s.push({g:l?l.g:"8-12",w:l?l.w:"",r:"",ok:false});save();render()}
+ else if(d.ds){const[e,s]=d.ds.split(".").map(Number);draft()[e].s.splice(s,1);save();render()}
+ else if(d.rx!==undefined){pendEx=+d.rx;swp=-1;render()}
+ else if(d.rxn){pendEx=-1;render()}
+ else if(d.rxy!==undefined){draft().splice(+d.rxy,1);pendEx=-1;swp=-1;save();render()}
+ else if(d.sw!==undefined){swp=swp===+d.sw?-1:+d.sw;pendEx=-1;swg="";render()}
+ else if(d.pk!==undefined){doSwap(swp,swList[+d.pk])}
+ else if(d.pc!==undefined){const v=(($("swc")||{}).value||"").trim();if(v)doSwap(swp,v)}
+ else if(d.swx){swp=-1;render()}
+});
+document.addEventListener("input",ev=>{const i=ev.target.dataset;if(i.note!==undefined&&view==="train"){const x=draft()[+i.note];if(x){x.note=ev.target.value;save()}return}if(i.c!==undefined){const x=draft()[+i.c];x.c=ev.target.value;const pe=x.pi>=0?S.plan[cur].e[x.pi]:null;if(pe)pe.c=x.c;save();return}if(i.f===undefined)return;{const x=draft()[+i.e];x.s[+i.s][i.f]=i.f==="w"?toKg(ev.target.value,x.u):ev.target.value};save()});
+$("fin").onclick=()=>{grab();const dr=draft();const e=dr.map(x=>{const o={n:x.n,s:x.s.filter(y=>y.ok).map(y=>({w:y.w,r:y.r,g:y.g}))};if(x.c)o.c=x.c;if(x.note&&x.note.trim())o.note=x.note.trim();return o}).filter(x=>x.s.length);openNotes.clear();
+ if(!e.length){$("msg").textContent="Logga minst ett set med Klart först.";return}
+ const hi={id:"h"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),ts:Date.now(),date:new Date().toISOString().slice(0,10),p:cur,pn:S.plan[cur].n,e};S.history.push(hi);hput(hi);delete S.drafts[cur];cur=suggested();
+ $("msg").textContent="Passet är sparat.";save();render()};
+
+let mp=0,mdel="",mpd=false,madd=false,mag="",mrs=false,maList=[];
+function tchg(){const d=S.drafts[mp];if(d&&!d.some(x=>x.s.some(s=>s.ok)))delete S.drafts[mp];save()}
+function deletePass(k){const gn=S.plan[k].n;S.plan.splice(k,1);S.history.forEach(h=>{if(h.p===k){h.pn=gn;h.p=-1;hput(h)}else if(h.p>k){h.p--;hput(h)}});
+ const nd={};Object.keys(S.drafts).forEach(key=>{const i=+key;if(i===k)return;nd[i>k?i-1:i]=S.drafts[key]});S.drafts=nd;
+ if(cur>=S.plan.length)cur=Math.max(0,S.plan.length-1);mp=Math.max(0,Math.min(mp,S.plan.length-1));mpd=false;save();renderMall()}
+function renderMall(){
+ const P=S.plan;if(mp>=P.length)mp=P.length-1;const p=P[mp];
+ let h='<p class="msg">Ändringar i mallen gäller nästa gång du startar passet. Ett pågående pass med klarmarkerade set påverkas inte.</p><div class="tabs" style="grid-template-columns:repeat(auto-fit,minmax(90px,1fr))">'+P.map((q,i)=>`<button class="tab${i===mp?" on":""}" data-mp="${i}"><b>${esc(q.n)}</b>${esc(q.d||"")}</button>`).join("")+'<button class="tab" data-mnew="1"><b>+ Nytt pass</b></button></div>';
+ h+=`<div class="ex"><div class="row"><input class="mi" placeholder="Passnamn" value="${esc(p.n)}" data-mn="n"><input class="mi" placeholder="Dag (valfritt)" value="${esc(p.d||"")}" data-mn="d"></div>`+(P.length<2?"":mpd?`<p class="hint">Ta bort hela passet ur mallen? Historiken finns kvar. <button class="sm" data-mpy="1">Ja, ta bort</button> <button class="sm" data-mpn="1">Avbryt</button></p>`:`<button class="sm" data-mpd="1">Ta bort pass</button>`)+`</div>`;
+ p.e.forEach((e,i)=>{
+  h+=`<div class="ex"><div class="row"><input class="mi" list="exnames" value="${esc(e.n)}" data-mi="${i}" data-mf="n"><button class="sm" data-mu="${i}">↑</button><button class="sm" data-md="${i}">↓</button>`+(mdel===String(i)?`<button class="sm" data-mxy="${i}">Ja, ta bort</button><button class="sm" data-mxn="1">Avbryt</button>`:`<button class="sm" data-mx="${i}">Ta bort</button>`)+`</div><div class="row">`+e.r.map((r,k)=>`<span class="chip"><input class="mi sr" value="${esc(r)}" aria-label="Rep-intervall" data-mi="${i}" data-mf="r" data-k="${k}"><button class="xb" data-mdk="${i}.${k}" title="Ta bort set">×</button></span>`).join("")+`<button class="sm" data-mak="${i}">+ Set</button></div><textarea class="cm" rows="1" placeholder="Kommentar" data-mi="${i}" data-mf="c">${esc(e.c||"")}</textarea></div>`});
+ if(madd){const cg=mag||Object.keys(EXDB)[0];maList=EXDB[cg];
+  h+=`<div class="ex"><p class="hint">Lägg till övning i ${esc(p.n)}. Muskelgrupp:</p><select id="mag">`+Object.keys(EXDB).map(g=>`<option${g===cg?" selected":""}>${esc(g)}</option>`).join("")+`</select><div class="row" style="margin-top:8px">`+maList.map((n,k)=>`<button class="sm" data-mpk="${k}">${esc(n)}</button>`).join("")+`</div><div class="row"><input class="mi" id="mac" placeholder="Egen övning"><button class="sm" data-mpc="1">Lägg till</button><button class="sm" data-mpx="1">Stäng</button></div></div>`}
+ else h+=`<button class="sm" data-maddb="1">+ Lägg till övning</button>`;
+ h+=`<div class="ex" style="margin-top:12px">`+(mrs?`<p class="hint">Återställ hela mallen till schemat från PDF:en? Dina ändringar och kommentarer i mallen försvinner, historiken finns kvar. <button class="sm" data-mrsy="1">Ja, återställ</button> <button class="sm" data-mrsn="1">Avbryt</button></p>`:`<button class="sm" data-mrs="1">Återställ mallen till PDF-schemat</button>`)+`</div><div class="ex"><p class="hint">Säkerhetskopia av mall och historik</p><div class="row"><button class="sm" data-mexp="1">Exportera loggen</button><button class="sm" data-mimp="1">Importera loggen</button><input type="file" id="mfile" accept=".json,application/json" hidden></div><p id="mmsg" class="msg"></p></div><datalist id="exnames">`+[...new Set(Object.values(EXDB).flat())].map(n=>`<option value="${esc(n)}">`).join("")+`</datalist>`;
+ $("mall").innerHTML=h}
+async function doExport(){const m=$("mmsg");
+ if(!window.claude){const out={app:"traningslogg",v:1,exported:new Date().toISOString(),plan:S.plan,history:S.history.map(h=>({id:h.id,ts:h.ts,date:h.date,p:h.p,pn:h.pn||"",e:h.e}))};
+  const fn="traningslogg-"+new Date().toISOString().slice(0,10)+".json";
+  try{const f=new File([JSON.stringify(out,null,1)],fn,{type:"application/json"});
+   if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:"Träningslogg"});m.textContent="Exporterad.";return}catch(e){if(e&&e.name==="AbortError"){m.textContent="Exporten avbröts.";return}}}
+   const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=fn;document.body.appendChild(a);a.click();a.remove();m.textContent="Exporterad."}catch(e){m.textContent="Exporten misslyckades."}return}
+ const out={app:"traningslogg",v:1,exported:new Date().toISOString(),plan:S.plan,history:S.history.map(h=>({id:h.id,ts:h.ts,date:h.date,p:h.p,pn:h.pn||"",e:h.e}))};
+ try{const dl=await claude.use("downloads");if(!dl){m.textContent="Export fungerar inte här just nu.";return}
+  await dl.save({filename:"traningslogg-"+new Date().toISOString().slice(0,10)+".json",data:JSON.stringify(out,null,1)});m.textContent="Exporterad."}
+ catch(e){m.textContent="Exporten avbröts eller misslyckades."}}
+async function doImport(f){const m=$("mmsg");if(!f)return;
+ try{const j=JSON.parse(await f.text());if(!j||j.app!=="traningslogg"||!Array.isArray(j.plan)||!Array.isArray(j.history))throw 0;
+  const plan=j.plan.map(p=>({n:String(p.n||"Pass"),d:String(p.d||""),e:(Array.isArray(p.e)?p.e:[]).map(e=>({n:String(e.n||""),r:(Array.isArray(e.r)?e.r:[]).map(String),c:String(e.c||"")}))}));if(!plan.length)throw 0;
+  const have=new Set(S.history.map(h=>h.id));let n=0;
+  j.history.forEach((h,i)=>{if(!h||!Array.isArray(h.e))return;const ts=+h.ts||Date.now()+i;
+   const x={ts,date:String(h.date||""),p:(typeof h.p==="number"&&h.p<plan.length)?h.p:-1,pn:String(h.pn||""),
+    e:h.e.filter(q=>q&&typeof q.n==="string"&&Array.isArray(q.s)).map(q=>({n:q.n,s:q.s.map(y=>({w:String((y&&y.w)??""),r:String((y&&y.r)??""),g:String((y&&y.g)??"")}))}))};
+   x.id=String(h.id||"h"+ts.toString(36)+i).replace(/[^A-Za-z0-9_.~:@+-]/g,"");
+   if(!x.id||have.has(x.id)||!x.e.length)return;have.add(x.id);S.history.push(x);hput(x);n++});
+  S.history.sort((a,b)=>(a.ts||0)-(b.ts||0));S.plan=plan;
+  Object.keys(S.drafts).forEach(k=>{if(!S.drafts[k].some(x=>x.s.some(s=>s.ok)))delete S.drafts[k]});
+  mp=0;cur=0;save();renderMall();$("mmsg").textContent="Importerade mallen och "+n+" nya pass."}
+ catch(e){m.textContent="Filen kunde inte läsas som en träningslogg."}}
+function addEx(n){S.plan[mp].e.push({n,r:["8-12","8-12","8-12"]});madd=false;tchg();renderMall()}
+document.addEventListener("click",ev=>{const t=ev.target.closest("button");if(!t||!S||view!=="mall")return;const d=t.dataset,P=S.plan,E=P[mp]&&P[mp].e;
+ const R=()=>{tchg();renderMall()};
+ if(d.mp!==undefined){mp=+d.mp;mdel="";mpd=false;madd=false;renderMall()}
+ else if(d.mnew){P.push({n:"Nytt pass",d:"",e:[]});mp=P.length-1;mdel="";mpd=false;save();renderMall()}
+ else if(d.mpd){mpd=true;renderMall()}
+ else if(d.mpn){mpd=false;renderMall()}
+ else if(d.mpy){deletePass(mp)}
+ else if(d.mx!==undefined){mdel=d.mx;renderMall()}
+ else if(d.mxn){mdel="";renderMall()}
+ else if(d.mxy!==undefined){E.splice(+d.mxy,1);mdel="";R()}
+ else if(d.mu!==undefined){const i=+d.mu;if(i>0){[E[i-1],E[i]]=[E[i],E[i-1]];R()}}
+ else if(d.md!==undefined){const i=+d.md;if(i<E.length-1){[E[i+1],E[i]]=[E[i],E[i+1]];R()}}
+ else if(d.mdk){const[i,k]=d.mdk.split(".").map(Number);E[i].r.splice(k,1);R()}
+ else if(d.mak!==undefined){const e=E[+d.mak];e.r.push(e.r.length?e.r[e.r.length-1]:"8-12");R()}
+ else if(d.maddb){madd=true;renderMall()}
+ else if(d.mpx){madd=false;renderMall()}
+ else if(d.mpk!==undefined){addEx(maList[+d.mpk])}
+ else if(d.mpc){const v=(($("mac")||{}).value||"").trim();if(v)addEx(v)}
+ else if(d.mexp){doExport()}
+ else if(d.mimp){$("mfile").click()}
+ else if(d.mrs){mrs=true;renderMall()}
+ else if(d.mrsn){mrs=false;renderMall()}
+ else if(d.mrsy){S.plan=JSON.parse(JSON.stringify(PLAN));Object.keys(S.drafts).forEach(k=>{if(!S.drafts[k].some(x=>x.s.some(s=>s.ok)))delete S.drafts[k]});mrs=false;mp=0;save();renderMall()}
+});
+document.addEventListener("input",ev=>{const i=ev.target.dataset;if(!S||view!=="mall")return;
+ if(i.mn){S.plan[mp][i.mn]=ev.target.value;save()}
+ else if(i.mf){const e=S.plan[mp].e[+i.mi];if(!e)return;const v=ev.target.value;if(i.mf==="n")e.n=v;else if(i.mf==="c")e.c=v;else if(i.mf==="r")e.r[+i.k]=v;tchg()}});
+let pendEx=-1,swp=-1,swg="",swList=[];
+function exHead(e,ei){
+ let h=`<div class="hr"><h2>${esc(e.n)}</h2><span><button class="sm" data-sw="${ei}">Byt</button> <button class="sm" data-rx="${ei}">Ta bort</button></span></div>`;
+ if(pendEx===ei)h+=`<p class="hint">Ta bort övningen från det här passet? <button class="sm" data-rxy="${ei}">Ja, ta bort</button> <button class="sm" data-rxn="1">Avbryt</button></p>`;
+ if(swp===ei){const cg=swg||groupOf(e.n)||Object.keys(EXDB)[0];swList=EXDB[cg].filter(n=>n!==e.n);
+  h+=`<div class="swp"><p class="hint">Byt ut övningen bara i det här passet. Muskelgrupp:</p><select id="swg">`+Object.keys(EXDB).map(g=>`<option${g===cg?" selected":""}>${esc(g)}</option>`).join("")+`</select><div class="row">`+swList.map((n,k)=>`<button class="sm" data-pk="${k}">${esc(n)}</button>`).join("")+`</div><div class="row"><input id="swc" placeholder="Egen övning"><button class="sm" data-pc="1">Använd</button><button class="sm" data-swx="1">Stäng</button></div></div>`}
+ return h}
+function doSwap(ei,name){const x=draft()[ei];if(!x||!name)return;x.n=name;x.pi=-1;x.c="";x.s=x.s.map((s,i)=>({g:s.g,w:sugWeight(name,i),r:"",ok:false}));swp=-1;save();render()}
+let view="train",hx="",hm="w",pend=-1;
+const ML={w:"Max vikt (kg)",v:"Max volym per set (kg)",t:"Total volym per pass (kg)"};
+const nn=v=>parseFloat(String(v).replace(",","."))||0;
+const fmt=v=>(Math.round(v*100)/100).toLocaleString("sv-SE");
+function metric(e,m){let w=0,mv=0,tv=0;e.s.forEach(y=>{const a=nn(y.w),v=a*nn(y.r);if(a>w)w=a;if(v>mv)mv=v;tv+=v});return m==="w"?w:m==="v"?mv:tv}
+function chart(name){
+ const pts=[];S.history.forEach(h=>{const e=h.e.find(x=>x.n===name);if(e)pts.push({d:h.date,v:metric(e,hm)})});
+ if(!pts.length)return'<p class="msg">Ingen data än.</p>';
+ const W=600,H=220,L=52,R=14,T=12,B=28;let lo=Math.min(...pts.map(p=>p.v)),hi=Math.max(...pts.map(p=>p.v));if(lo===hi){lo=lo*0.9;hi=hi*1.1+1}
+ const x=i=>L+(pts.length===1?(W-L-R)/2:i*(W-L-R)/(pts.length-1)),y=v=>T+(H-T-B)*(1-(v-lo)/(hi-lo));
+ const g=[lo,(lo+hi)/2,hi].map(v=>`<line x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}" style="stroke:var(--ln)"/><text x="${L-6}" y="${y(v)+4}" text-anchor="end" font-size="11" style="fill:var(--mut)">${fmt(v)}</text>`).join("");
+ const line=pts.map((p,i)=>x(i)+","+y(p.v)).join(" ");
+ const dots=pts.map((p,i)=>`<circle cx="${x(i)}" cy="${y(p.v)}" r="4" style="fill:var(--ac)"><title>${esc(p.d)}: ${fmt(p.v)} kg</title></circle>`).join("");
+ const last=pts.length>1?`<text x="${W-R}" y="${H-8}" text-anchor="end" font-size="11" style="fill:var(--mut)">${esc(pts[pts.length-1].d)}</text>`:"";
+ return`<p class="hint">${ML[hm]}</p><svg class="ch" viewBox="0 0 ${W} ${H}">${g}<polyline points="${line}" fill="none" style="stroke:var(--ac)" stroke-width="2.5"/>${dots}<text x="${L}" y="${H-8}" font-size="11" style="fill:var(--mut)">${esc(pts[0].d)}</text>${last}</svg>`}
+function renderHist(){
+ if(!S.history.length){$("hist").innerHTML='<p class="msg">Ingen historik än. Avsluta ett pass så visas det här.</p>';return}
+ const ns=[...new Set(S.history.flatMap(h=>h.e.map(e=>e.n)))].sort((a,b)=>a.localeCompare(b,"sv"));
+ if(!ns.includes(hx))hx=ns[0];
+ const rs=repSet();let h=`<div class="ex rep"><div class="row"><button class="go rb" data-rep="1">Skicka rapport till tränare</button><button class="sm" data-repset="1">${rs?"Ändra":"Inställningar"}</button></div><p class="hint" style="margin:8px 0 0">${rs?esc(RP[rs.per]+" · "+RM[rs.m]+(rs.to?" till "+rs.to:"")):"Första gången väljer du hur och till vem rapporten ska skickas."}</p><p class="msg" id="rmsg"></p></div>`;h+='<h2 class="hh">Utveckling</h2><div class="row"><select id="hsel">'+ns.map(n=>`<option${n===hx?" selected":""}>${esc(n)}</option>`).join("")+'</select></div><div class="row">'+["w","v","t"].map(m=>`<button class="sm${hm===m?" on":""}" data-hm="${m}">${ML[m]}</button>`).join("")+'</div><div class="ex">'+chart(hx)+'</div><h2 class="hh">Genomförda pass</h2>';
+ for(let i=S.history.length-1;i>=0;i--){const p=S.history[i],pl=S.plan[p.p];
+  h+=`<div class="ex"><div class="hr"><b>${esc(p.date)} · ${esc(pl?pl.n:(p.pn||"Pass"))}</b>`+(pend===i?`<span>Ta bort passet? <button class="sm" data-hdy="${i}">Ja, ta bort</button> <button class="sm" data-hdn="1">Avbryt</button></span>`:`<button class="sm" data-hd="${i}">Ta bort</button>`)+`</div>`+p.e.map(e=>`<p class="hint"><b>${esc(e.n)}</b>: ${e.s.map(y=>esc((y.w||"?")+"×"+(y.r||"?"))).join(", ")}${e.c?`<br>Kommentar: ${esc(e.c)}`:""}${e.note?`<br><span class="hn">Anteckning: ${esc(e.note)}</span>`:""}</p>`).join("")+`</div>`}
+ h+=`<button class="sm hall" data-hall="1">Ta bort all historik</button>`;
+ $("hist").innerHTML=h}
+function setView(v){view=v;$("train").hidden=v!=="train";$("hist").hidden=v!=="hist";document.body.classList.toggle("wide",v!=="train");$("mall").hidden=v!=="mall";
+ document.querySelectorAll(".nav button").forEach(b=>b.classList.toggle("on",b.dataset.view===v));if(v==="hist")renderHist();else if(v==="mall")renderMall();else render()}
+document.addEventListener("click",ev=>{const t=ev.target.closest("button");if(!t||!S)return;const d=t.dataset;
+ if(d.view)setView(d.view);
+ else if(d.hm){hm=d.hm;renderHist()}
+ else if(d.hd!==undefined){pend=+d.hd;renderHist()}
+ else if(d.hdn){pend=-1;renderHist()}
+ else if(d.hall){const n=S.history.length;$("dlgm").textContent="Alla "+n+" sparade pass tas bort, även på kontot. Personbästa, grafer och viktförslag börjar om från noll. Mallen och ett pågående pass påverkas inte. Det går inte att ångra.";$("dlg").hidden=false;d.hall&&document.querySelector("[data-hallno]").focus()}
+ else if(d.hallno){$("dlg").hidden=true}
+ else if(d.rep){repSend()}
+ else if(d.repset){repDialog()}
+ else if(d.rdok){if(repSave()&&d.rdok==="send")repSend()}
+ else if(d.rdno){$("rdlg").hidden=true}
+ else if(d.hallyes){$("dlg").hidden=true;wipeHistory()}
+ else if(d.hdy!==undefined){const gone=S.history.splice(+d.hdy,1)[0];pend=-1;if(gone)hdel(gone);renderHist()}
+});
+document.addEventListener("change",ev=>{if(ev.target.name==="rm"){repLabel();return}if(ev.target.id==="hsel"){hx=ev.target.value;renderHist()}else if(ev.target.id==="swg"){swg=ev.target.value;render()}else if(ev.target.id==="mag"){mag=ev.target.value;renderMall()}else if(ev.target.id==="mfile"){const f=ev.target.files[0];ev.target.value="";doImport(f)}});
+async function init(){
+ let loaded=null,note="",remote=false;qload();
+ let lc=null;try{lc=JSON.parse(localStorage.getItem("tlog")||"null")}catch(e){}
+ if(lc&&!(Array.isArray(lc.plan)&&Array.isArray(lc.history)))lc=null;
+ const slow="Kunde inte nå kontot just nu. Sparar bara på den här enheten.";
+ if(navigator.onLine!==false&&window.claude)try{const u=await claude.use("user"),d=await claude.use("db");
+  if(u&&d){const id=await u.id();
+   if(id){const base="data/users/"+id,ad=d.doc(base+"/app"),hc=ad.collection("history"),to=new Promise(r=>setTimeout(()=>r(undefined),10000));
+    const first=await Promise.race([ad.get(),to]);
+    if(first===undefined)note=slow;
+    else if(first.exists){const a=cl(first.data()),hs=await Promise.race([hc.orderBy("ts").limit(1000).get(),to]);
+     if(hs===undefined)note=slow;
+     else{loaded={plan:a.plan,drafts:a.drafts||{},settings:a.settings||{},history:hs.docs.map(x=>({id:x.id,...cl(x.data())}))};app=ad;hcol=hc;if(qn()>0&&lc){loaded=lc;remote=true}}}
+    else{const old=await Promise.race([d.doc(base+"/state").get(),to]);
+     if(old===undefined)note=slow;
+     else if(old.exists&&cl(old.data()).plan){const o=cl(old.data());
+      loaded={plan:o.plan,drafts:o.drafts||{},history:(o.history||[]).map((h,i)=>{const ts=(Date.parse(h.date)||0)+i;return{...h,ts,id:"h"+ts.toString(36)+i}})};
+      try{for(const h of loaded.history)await hc.doc(h.id).set(hbody(h));await ad.set({v:2,plan:loaded.plan,drafts:loaded.drafts});await d.doc(base+"/state").delete();app=ad;hcol=hc}
+      catch(e){note="Kunde inte flytta över datan just nu. Sparar bara på den här enheten."}}
+     else{app=ad;hcol=hc}}}}
+ }catch(e){app=null;hcol=null;if(!loaded&&!note)note=slow}
+ if(!app&&!loaded)loaded=lc;if(!app&&note)$("msg").textContent=note;
+ fresh=!(loaded&&loaded.plan);S=loaded&&loaded.plan?loaded:{plan:JSON.parse(JSON.stringify(PLAN)),history:[],drafts:{}};S.drafts=S.drafts||{};S.history.forEach(h=>{if(h.pn===undefined&&S.plan[h.p])h.pn=S.plan[h.p].n});
+ S.history.forEach(h=>{if(!h.id){h.ts=h.ts||(Date.parse(h.date)||0);h.id="h"+h.ts.toString(36)+Math.random().toString(36).slice(2,5);Q.h[h.id]="s"}});
+ cur=suggested();render();if(fresh&&app)save();lsave();qsave();status();if(app&&remote)mergeRemote();sched(600);
+}
+S=null;
+if(!window.claude&&"serviceWorker" in navigator&&location.protocol==="https:"){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})})}
+init();
+</script>
+</body>
+</html>
