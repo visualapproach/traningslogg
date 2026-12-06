@@ -62,6 +62,7 @@ button{font:inherit;cursor:pointer}
 #tr::-moz-range-progress{height:14px;border-radius:7px;background:var(--ac)}
 #tr::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--ac);border:4px solid var(--sf)}
 .msg{color:var(--mut);font-size:13px;margin-top:10px}
+.ver{font-size:11px;font-weight:400;color:var(--mut);letter-spacing:.02em;vertical-align:middle;margin-left:4px}
 .onb{margin-top:8px}.onb h2{font-size:20px;margin:0 0 8px}.onb p{margin:0 0 12px}.onbb{width:100%;padding:14px;font-size:17px;margin-bottom:4px}
 #bk{background:var(--sf);border:1px solid #f5c542;border-left:5px solid #f5c542;border-radius:12px;padding:12px;margin:0 0 12px;font-size:15px}#bk .row{margin-top:8px}#bk .go{padding:8px 14px}
 .rad{display:block;padding:6px 0;font-size:15px}.fl{display:flex;flex-direction:column;gap:4px;margin-top:10px;font-size:14px;color:var(--mut)}.fl .mi,.fl select{width:100%}
@@ -107,7 +108,7 @@ select{font:inherit;padding:9px 8px;border:1px solid var(--ln);border-radius:8px
 </style>
 </head>
 <body>
-<h1>Träningslogg</h1>
+<h1>Träningslogg <span id="ver" class="ver"></span></h1>
 <div class="nav"><button class="on" data-view="train">Träna</button><button data-view="hist">Historik</button><button data-view="mall">Mall</button></div>
 <p class="msg" id="st" style="margin:-4px 0 10px"></p>
 <div id="bk" hidden><span id="bkt"></span><div class="row"><button class="go" data-bkgo="1">Säkerhetskopiera nu</button><button class="sm" data-bkno="1">Påminn senare</button></div></div>
@@ -136,6 +137,7 @@ const PLAN=[];
 let S=null,cur=0,db=null,docRef=null,timer=null,saveT=null,app=null,hcol=null,saveP=Promise.resolve();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const APP_VERSION="1.5",APP_DATE="2026-12-06";
 const topOf=r=>+String(r).split("-").pop();
 const LB=0.45359237,f2=v=>String(Math.round(v*100)/100);
 const pnum=v=>{const t=String(v).trim().replace(",",".");if(t===""||!/^\d*\.?\d+$/.test(t))return null;return+t};
@@ -373,7 +375,7 @@ h1{font-size:24px;margin:8px 0 2px}.sub{color:var(--mut);margin:0 0 14px}h2{font
 footer{color:var(--mut);font-size:12px;margin-top:20px}`;
 function reportHTML(d,per){const a=d[0].date,b=d[d.length-1].date,made=new Date().toISOString().slice(0,10);
  const json=JSON.stringify({h:d}).replace(/</g,"\\u003c");
- return`<!DOCTYPE html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Träningsrapport ${esc(a===b?a:a+" – "+b)}</title><style>${REPCSS}</style></head><body><h1>Träningsrapport</h1><p class="sub">${esc(RP[per]||"")} · ${esc(a===b?a:a+" – "+b)} · skapad ${made}</p><div id="app">${repBuild({h:d},"","w",false)}</div><footer>Skapad med Träningslogg. Alla vikter i kg. Guldmarkerade set är nya personbästa.</footer><script type="application/json" id="data">${json}<\/script><script>${repBuild.toString()}
+ return`<!DOCTYPE html><html lang="sv"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Träningsrapport ${esc(a===b?a:a+" – "+b)}</title><style>${REPCSS}</style></head><body><h1>Träningsrapport</h1><p class="sub">${esc(RP[per]||"")} · ${esc(a===b?a:a+" – "+b)} · skapad ${made}</p><div id="app">${repBuild({h:d},"","w",false)}</div><footer>Skapad med Träningslogg v${APP_VERSION}. Alla vikter i kg. Guldmarkerade set är nya personbästa.</footer><script type="application/json" id="data">${json}<\/script><script>${repBuild.toString()}
 (${reportMain.toString()})()<\/script></body></html>`}
 function repDialog(){const r=repSet()||{m:"email",to:"",per:"w4"};
  $("rdm").innerHTML=Object.keys(RM).map(k=>`<label class="rad"><input type="radio" name="rm" value="${k}"${r.m===k?" checked":""}> ${RM[k]}</label>`).join("");
@@ -573,6 +575,7 @@ async function init(){
 }
 S=null;
 if(!window.claude&&"serviceWorker" in navigator&&location.protocol==="https:"){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})})}
+try{$("ver").textContent="v"+APP_VERSION+" · "+APP_DATE+" · "+(window.claude?"claude.ai":"GitHub")}catch(e){}
 init();
 </script>
 </body>
