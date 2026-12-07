@@ -137,7 +137,7 @@ const PLAN=[];
 let S=null,cur=0,db=null,docRef=null,timer=null,saveT=null,app=null,hcol=null,saveP=Promise.resolve();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const APP_VERSION="1.5",APP_DATE="2026-12-06";
+const APP_VERSION="1.7",APP_DATE="2026-12-07";
 const topOf=r=>+String(r).split("-").pop();
 const LB=0.45359237,f2=v=>String(Math.round(v*100)/100);
 const pnum=v=>{const t=String(v).trim().replace(",",".");if(t===""||!/^\d*\.?\d+$/.test(t))return null;return+t};
@@ -146,8 +146,10 @@ function showW(w,u){if(u!=="lb")return w;const n=pnum(w);return n===null?w:f2(Ma
 
 function suggested(){const h=S.history,l=h[h.length-1];return l&&l.p>=0&&S.plan.length?(l.p+1)%S.plan.length:0}
 function lastFor(name){for(let i=S.history.length-1;i>=0;i--){const e=S.history[i].e.find(x=>x.n===name);if(e&&e.s.length)return e.s}return null}
-function sugWeight(name,i){const l=lastFor(name);if(!l)return"";const s=l[Math.min(i,l.length-1)];if(!s||s.w==="")return"";
- const up=l.every(x=>x.r!==""&&+x.r>=topOf(x.g));return up?String(Math.round((+s.w+2.5)*100)/100):String(s.w)}
+function bumpW(w,u){if(u==="lb"){const c=w/LB;let n=Math.round(c*1.05/0.5)*0.5;if(n-c<0.5)n=Math.round(c/0.5)*0.5+0.5;return f2(n*LB)}
+ let n=Math.round(w*1.05/0.25)*0.25;if(n-w<0.25)n=w+0.25;return f2(n)}
+function sugWeight(name,i,u){const l=lastFor(name);if(!l)return"";const s=l[Math.min(i,l.length-1)];if(!s||s.w==="")return"";
+ const up=l.every(x=>x.r!==""&&+x.r>=topOf(x.g));return up?bumpW(nn(s.w),u):String(s.w)}
 const uL=u=>u==="lb"?"lb":"kg";
 function fW(kg,u){return(u==="lb"?Math.round(kg/LB/0.5)*0.5:Math.round(kg*100)/100).toLocaleString("sv-SE")}
 function fV(kg,u){return(u==="lb"?Math.round(kg/LB):Math.round(kg*100)/100).toLocaleString("sv-SE")}
@@ -174,7 +176,7 @@ const EXDB={
 "Mage":["Kabelcrunches","Liggande benlyft","Hängande knälyft","Plankan","Ab wheel","Sidoböj med hantel"],
 "Vader":["Vadpress","Stående vadlyft","Sittande vadlyft"]};
 function groupOf(n){for(const g in EXDB)if(EXDB[g].includes(n))return g;return""}
-function draft(){if(!S.drafts[cur]){S.drafts[cur]=S.plan[cur].e.map((e,i)=>({n:e.n,pi:i,c:e.c||"",u:e.u==="lb"?"lb":"kg",s:e.r.map((g,j)=>({g,w:sugWeight(e.n,j),r:"",ok:false}))}))}
+function draft(){if(!S.drafts[cur]){S.drafts[cur]=S.plan[cur].e.map((e,i)=>({n:e.n,pi:i,c:e.c||"",u:e.u==="lb"?"lb":"kg",s:e.r.map((g,j)=>({g,w:sugWeight(e.n,j,e.u),r:"",ok:false}))}))}
  S.drafts[cur].forEach((x,i)=>{if(x.pi===undefined){x.pi=i;x.c=(S.plan[cur].e[i]&&S.plan[cur].e[i].c)||""}});return S.drafts[cur]}
 
 const DAY=864e5,BK_DAYS=14;
@@ -184,7 +186,11 @@ function backupDue(){if(!S||!S.history.length)return null;const now=Date.now();i
  return(d>=BK_DAYS||S.history.length>=5)?"Du har inte gjort någon säkerhetskopia av din logg än.":null}
 function showBackup(){const el=$("bk");if(!el)return;const t=view==="train"?backupDue():null;el.hidden=!t;if(t)$("bkt").textContent=t+" Allt sparas bara på den här enheten, så spara gärna en kopia i Filer eller iCloud Drive."}
 function backedUp(){S.lastBackup=Date.now();S.backupSnooze=0;save();showBackup()}
-function render(){showBackup();
+function keepFocus(fn){const a=document.activeElement,inList=a&&a.closest&&a.closest("#list");if(!inList)return fn();
+ const sel=["f","e","s","c","note"].map(k=>a.dataset[k]!==undefined?`[data-${k}="${a.dataset[k]}"]`:"").join(""),st=a.selectionStart,en=a.selectionEnd,y=scrollY;fn();
+ const b=sel&&document.querySelector("#list "+(a.tagName.toLowerCase())+sel);if(b){b.focus({preventScroll:true});try{b.setSelectionRange(st,en)}catch(e){}scrollTo(0,y)}}
+function render(){return keepFocus(render0)}
+function render0(){showBackup();
  const sg=suggested();
  $("sub").textContent="Föreslaget pass: "+S.plan[sg].n+(S.plan[sg].d?" ("+S.plan[sg].d+")":"");
  $("tabs").innerHTML=S.plan.map((p,i)=>`<button class="tab${i===cur?" on":""}" data-tab="${i}"><b>${esc(p.n)}</b>${esc(p.d)}${i===sg?"<small>nästa</small>":""}</button>`).join("");
@@ -241,6 +247,16 @@ function startTimer(){clearInterval(timer);const end=Date.now()+120000,tm=$("tm"
   if(!left){clearInterval(timer);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}setTimeout(()=>{if(!timer||Date.now()>=end)tm.classList.remove("show")},5000)}};
  tick();timer=setInterval(tick,200)}
 $("tskip").onclick=()=>{clearInterval(timer);$("tm").classList.remove("show")};
+/* iOS: håll timern överst i det synliga området även när tangentbordet är uppe */
+function placeTimer(){const vv=window.visualViewport,tm=$("tm");if(!tm)return;tm.style.transform=vv&&vv.offsetTop>0?"translateY("+Math.round(vv.offsetTop)+"px)":""}
+if(window.visualViewport){visualViewport.addEventListener("scroll",placeTimer);visualViewport.addEventListener("resize",placeTimer)}
+window.addEventListener("scroll",placeTimer,{passive:true});
+/* iOS: se till att fältet man skriver i syns ovanför tangentbordet */
+let fT=null;
+function keepVisible(el){const vv=window.visualViewport;if(!el||!el.getBoundingClientRect)return;const r=el.getBoundingClientRect(),top=vv?vv.offsetTop:0,h=vv?vv.height:innerHeight,tmH=$("tm").classList.contains("show")?$("tm").offsetHeight+12:0;
+ if(r.top<top+tmH+8||r.bottom>top+h-8)window.scrollBy(0,r.top-top-Math.max(tmH+8,(h-r.height)/2))}
+document.addEventListener("focusin",ev=>{const el=ev.target;if(!el.matches||!el.matches("input,textarea"))return;clearTimeout(fT);fT=setTimeout(()=>{keepVisible(el);placeTimer()},350)});
+if(window.visualViewport)visualViewport.addEventListener("resize",()=>{const el=document.activeElement;if(el&&el.matches&&el.matches("#list input,#list textarea")){clearTimeout(fT);fT=setTimeout(()=>keepVisible(el),120)}});
 let prT=null,prA=null;
 function celebrate(rc,x){const u=x.u,L=uL(u),el=$("pr"),lines=[];
  if(rc.w)lines.push("Max vikt: "+fW(rc.w[0],u)+" "+L+" (förut "+fW(rc.w[1],u)+")");
@@ -500,7 +516,7 @@ function exHead(e,ei){
  if(swp===ei){const cg=swg||groupOf(e.n)||Object.keys(EXDB)[0];swList=EXDB[cg].filter(n=>n!==e.n);
   h+=`<div class="swp"><p class="hint">Byt ut övningen bara i det här passet. Muskelgrupp:</p><select id="swg">`+Object.keys(EXDB).map(g=>`<option${g===cg?" selected":""}>${esc(g)}</option>`).join("")+`</select><div class="row">`+swList.map((n,k)=>`<button class="sm" data-pk="${k}">${esc(n)}</button>`).join("")+`</div><div class="row"><input id="swc" placeholder="Egen övning"><button class="sm" data-pc="1">Använd</button><button class="sm" data-swx="1">Stäng</button></div></div>`}
  return h}
-function doSwap(ei,name){const x=draft()[ei];if(!x||!name)return;x.n=name;x.pi=-1;x.c="";x.s=x.s.map((s,i)=>({g:s.g,w:sugWeight(name,i),r:"",ok:false}));swp=-1;save();render()}
+function doSwap(ei,name){const x=draft()[ei];if(!x||!name)return;x.n=name;x.pi=-1;x.c="";x.s=x.s.map((s,i)=>({g:s.g,w:sugWeight(name,i,x.u),r:"",ok:false}));swp=-1;save();render()}
 let view="train",hx="",hm="w",pend=-1;
 const ML={w:"Max vikt (kg)",v:"Max volym per set (kg)",t:"Total volym per pass (kg)"};
 const nn=v=>parseFloat(String(v).replace(",","."))||0;
