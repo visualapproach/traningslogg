@@ -62,6 +62,9 @@ button{font:inherit;cursor:pointer}
 #tr::-moz-range-progress{height:14px;border-radius:7px;background:var(--ac)}
 #tr::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--ac);border:4px solid var(--sf)}
 .msg{color:var(--mut);font-size:13px;margin-top:10px}
+.stl{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:-4px 0 10px}.stl .msg{margin:0}
+.wl{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px;white-space:nowrap}.wl input{width:18px;height:18px;margin:0;accent-color:var(--ac)}
+body.typing #tm{padding:4px 10px 2px;border-radius:10px}body.typing #tm .t{font-size:12px;margin:0}body.typing #tskip{padding:2px 8px;font-size:12px}body.typing #tr{height:18px}
 .ver{font-size:11px;font-weight:400;color:var(--mut);letter-spacing:.02em;vertical-align:middle;margin-left:4px}
 .onb{margin-top:8px}.onb h2{font-size:20px;margin:0 0 8px}.onb p{margin:0 0 12px}.onbb{width:100%;padding:14px;font-size:17px;margin-bottom:4px}
 #bk{background:var(--sf);border:1px solid #f5c542;border-left:5px solid #f5c542;border-radius:12px;padding:12px;margin:0 0 12px;font-size:15px}#bk .row{margin-top:8px}#bk .go{padding:8px 14px}
@@ -110,7 +113,7 @@ select{font:inherit;padding:9px 8px;border:1px solid var(--ln);border-radius:8px
 <body>
 <h1>Träningslogg <span id="ver" class="ver"></span></h1>
 <div class="nav"><button class="on" data-view="train">Träna</button><button data-view="hist">Historik</button><button data-view="mall">Mall</button></div>
-<p class="msg" id="st" style="margin:-4px 0 10px"></p>
+<div class="stl"><p class="msg" id="st"></p><label class="wl"><input type="checkbox" id="wl"> Håll skärmen tänd</label></div><p class="msg" id="wlm" style="margin:-6px 0 8px"></p>
 <div id="bk" hidden><span id="bkt"></span><div class="row"><button class="go" data-bkgo="1">Säkerhetskopiera nu</button><button class="sm" data-bkno="1">Påminn senare</button></div></div>
 <div id="onb" hidden><div class="ex onb"><h2>Välkommen till Träningsloggen</h2><p>Börja med att importera ditt träningsschema. Det sparas sedan på den här enheten, och du kan ändra det under fliken Mall.</p>
 <button class="go onbb" data-onbpick="1">Välj schemafil</button><input type="file" id="onbfile" accept=".txt,.json,.csv,text/plain,application/json" hidden>
@@ -137,7 +140,7 @@ const PLAN=[];
 let S=null,cur=0,db=null,docRef=null,timer=null,saveT=null,app=null,hcol=null,saveP=Promise.resolve();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const APP_VERSION="1.7",APP_DATE="2026-12-07";
+const APP_VERSION="1.8",APP_DATE="2026-12-09";
 const topOf=r=>+String(r).split("-").pop();
 const LB=0.45359237,f2=v=>String(Math.round(v*100)/100);
 const pnum=v=>{const t=String(v).trim().replace(",",".");if(t===""||!/^\d*\.?\d+$/.test(t))return null;return+t};
@@ -211,7 +214,9 @@ function qn(){return(Q.app?1:0)+Object.keys(Q.h).length}
 function status(){const el=$("st");if(!el)return;if(!window.claude){el.textContent="Sparas på den här enheten";return}const n=qn(),off=navigator.onLine===false;
  el.textContent=off?"Offline: allt sparas på enheten"+(n?" ("+n+" väntar på synk)":""):!app?"Ingen kontakt med kontot: sparat på enheten, försöker igen":n?"Synkar… ("+n+")":"Synkad"}
 function sched(ms){clearTimeout(flushT);flushT=setTimeout(sync,ms||400)}
-function save(){Q.app=true;lsave();qsave();status();sched(400)}
+function rememberCur(){try{localStorage.setItem("tlogcur",JSON.stringify({c:cur,t:Date.now()}))}catch(e){}}
+function restoreCur(){let c=suggested();try{const o=JSON.parse(localStorage.getItem("tlogcur")||"null");if(o&&S.plan[o.c]&&Date.now()-o.t<4*3600e3)c=o.c}catch(e){}return c}
+function save(){Q.app=true;lsave();qsave();rememberCur();status();sched(400)}
 function hbody(h){return{ts:h.ts,date:h.date,p:h.p,pn:h.pn||"",e:h.e}}
 function hput(h){if(!h.id){save();return}Q.h[h.id]="s";lsave();qsave();status();sched(400)}
 function hdel(h){if(!h.id){save();return}Q.h[h.id]="d";lsave();qsave();status();sched(400)}
@@ -251,12 +256,21 @@ $("tskip").onclick=()=>{clearInterval(timer);$("tm").classList.remove("show")};
 function placeTimer(){const vv=window.visualViewport,tm=$("tm");if(!tm)return;tm.style.transform=vv&&vv.offsetTop>0?"translateY("+Math.round(vv.offsetTop)+"px)":""}
 if(window.visualViewport){visualViewport.addEventListener("scroll",placeTimer);visualViewport.addEventListener("resize",placeTimer)}
 window.addEventListener("scroll",placeTimer,{passive:true});
-/* iOS: se till att fältet man skriver i syns ovanför tangentbordet */
-let fT=null;
-function keepVisible(el){const vv=window.visualViewport;if(!el||!el.getBoundingClientRect)return;const r=el.getBoundingClientRect(),top=vv?vv.offsetTop:0,h=vv?vv.height:innerHeight,tmH=$("tm").classList.contains("show")?$("tm").offsetHeight+12:0;
- if(r.top<top+tmH+8||r.bottom>top+h-8)window.scrollBy(0,r.top-top-Math.max(tmH+8,(h-r.height)/2))}
-document.addEventListener("focusin",ev=>{const el=ev.target;if(!el.matches||!el.matches("input,textarea"))return;clearTimeout(fT);fT=setTimeout(()=>{keepVisible(el);placeTimer()},350)});
-if(window.visualViewport)visualViewport.addEventListener("resize",()=>{const el=document.activeElement;if(el&&el.matches&&el.matches("#list input,#list textarea")){clearTimeout(fT);fT=setTimeout(()=>keepVisible(el),120)}});
+/* Skriv-läge: gör timern kompakt när tangentbordet är uppe, utan att flytta sidan */
+let tyT=null;
+document.addEventListener("focusin",ev=>{if(ev.target.matches&&ev.target.matches("#list input,#list textarea")){clearTimeout(tyT);document.body.classList.add("typing")}});
+document.addEventListener("focusout",()=>{clearTimeout(tyT);tyT=setTimeout(()=>{const a=document.activeElement;if(!(a&&a.matches&&a.matches("#list input,#list textarea")))document.body.classList.remove("typing")},150)});
+/* Håll skärmen tänd */
+let wakeLock=null;
+const wantWake=()=>{try{return localStorage.getItem("tlogwake")==="1"}catch(e){return false}};
+async function wakeOn(){if(!("wakeLock" in navigator))return false;if(wakeLock&&!wakeLock.released)return true;
+ try{wakeLock=await navigator.wakeLock.request("screen");wakeLock.addEventListener("release",()=>{wakeLock=null});return true}catch(e){wakeLock=null;return false}}
+function wakeOff(){try{if(wakeLock)wakeLock.release()}catch(e){}wakeLock=null}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&wantWake())wakeOn()});
+document.addEventListener("pointerdown",()=>{if(wantWake()&&!wakeLock)wakeOn()},{passive:true});
+document.addEventListener("change",async ev=>{if(ev.target.id!=="wl")return;const on=ev.target.checked;try{localStorage.setItem("tlogwake",on?"1":"0")}catch(e){}
+ if(!on){wakeOff();$("wlm").textContent="";return}
+ const ok=await wakeOn();$("wlm").textContent=ok?"":"Det går inte att hålla skärmen tänd här.";if(!ok){ev.target.checked=false;try{localStorage.setItem("tlogwake","0")}catch(e){}}});
 let prT=null,prA=null;
 function celebrate(rc,x){const u=x.u,L=uL(u),el=$("pr"),lines=[];
  if(rc.w)lines.push("Max vikt: "+fW(rc.w[0],u)+" "+L+" (förut "+fW(rc.w[1],u)+")");
@@ -321,7 +335,7 @@ function parseScheduleFile(txt){let j=null;try{j=JSON.parse(txt)}catch(e){}
  return{plan:parseSchedText(txt)}}
 function schedErr(e){return"Kunde inte läsa schemat"+(e&&e.line?" (rad "+e.line+")":"")+": "+((e&&e.why)||"okänt fel")+"."}
 function saveFile(name,text,type){const f=new File([text],name,{type});const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=name;document.body.appendChild(a);a.click();a.remove()}
-function showOnboard(on){$("onb").hidden=!on;document.querySelector(".nav").hidden=on;$("st").hidden=on;["train","hist","mall"].forEach(id=>{$(id).hidden=on||id!==view})}
+function showOnboard(on){$("onb").hidden=!on;document.querySelector(".nav").hidden=on;document.querySelector(".stl").hidden=on;$("wlm").hidden=on;["train","hist","mall"].forEach(id=>{$(id).hidden=on||id!==view})}
 async function onboardFile(f){const m=$("onbmsg");if(!f)return;
  try{const r=parseScheduleFile(await f.text());S.plan=r.plan;S.base=JSON.parse(JSON.stringify(r.plan));S.drafts={};
   if(r.json&&Array.isArray(r.json.history)){S.history=[];await importHistory(r.json.history,r.plan)}
@@ -425,7 +439,7 @@ function grab(){if(!S||view!=="train")return;const dr=S.drafts[cur];if(!dr)retur
  document.querySelectorAll("#list [data-note]").forEach(el=>{const x=dr[+el.dataset.note];if(x)x.note=el.value})}
 
 document.addEventListener("click",ev=>{const t=ev.target.closest("button");if(!t||!S)return;const d=t.dataset;grab();
- if(d.tab!==undefined){cur=+d.tab;pendEx=-1;swp=-1;openNotes.clear();render()}
+ if(d.tab!==undefined){cur=+d.tab;rememberCur();pendEx=-1;swp=-1;openNotes.clear();render()}
  else if(d.notet!==undefined){const i=+d.notet,x=draft()[i];if(openNotes.has(i)&&!(x&&x.note)){openNotes.delete(i)}else openNotes.add(i);render();const ta=document.querySelector(`[data-note="${i}"]`);if(ta)ta.focus()}
  else if(d.unit!==undefined){const x=draft()[+d.unit];x.u=x.u==="lb"?"kg":"lb";const pe=x.pi>=0?S.plan[cur].e[x.pi]:null;if(pe)pe.u=x.u;save();render()}
  else if(d.ok){const[e,s]=d.ok.split(".").map(Number),x=draft()[e].s[s];x.ok=!x.ok;
@@ -444,7 +458,7 @@ document.addEventListener("click",ev=>{const t=ev.target.closest("button");if(!t
 document.addEventListener("input",ev=>{const i=ev.target.dataset;if(i.note!==undefined&&view==="train"){const x=draft()[+i.note];if(x){x.note=ev.target.value;save()}return}if(i.c!==undefined){const x=draft()[+i.c];x.c=ev.target.value;const pe=x.pi>=0?S.plan[cur].e[x.pi]:null;if(pe)pe.c=x.c;save();return}if(i.f===undefined)return;{const x=draft()[+i.e];x.s[+i.s][i.f]=i.f==="w"?toKg(ev.target.value,x.u):ev.target.value};save()});
 $("fin").onclick=()=>{grab();const dr=draft();const e=dr.map(x=>{const o={n:x.n,s:x.s.filter(y=>y.ok).map(y=>({w:y.w,r:y.r,g:y.g}))};if(x.c)o.c=x.c;if(x.note&&x.note.trim())o.note=x.note.trim();return o}).filter(x=>x.s.length);openNotes.clear();
  if(!e.length){$("msg").textContent="Logga minst ett set med Klart först.";return}
- const hi={id:"h"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),ts:Date.now(),date:new Date().toISOString().slice(0,10),p:cur,pn:S.plan[cur].n,e};S.history.push(hi);hput(hi);delete S.drafts[cur];cur=suggested();
+ const hi={id:"h"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),ts:Date.now(),date:new Date().toISOString().slice(0,10),p:cur,pn:S.plan[cur].n,e};S.history.push(hi);hput(hi);delete S.drafts[cur];cur=suggested();rememberCur();
  $("msg").textContent="Passet är sparat.";save();render()};
 
 let mp=0,mdel="",mpd=false,madd=false,mag="",mrs=false,maList=[];
@@ -587,11 +601,12 @@ async function init(){
  fresh=!(loaded&&loaded.plan);S=loaded&&Array.isArray(loaded.plan)?loaded:{plan:[],history:[],drafts:{}};S.drafts=S.drafts||{};S.history.forEach(h=>{if(h.pn===undefined&&S.plan[h.p])h.pn=S.plan[h.p].n});
  S.history.forEach(h=>{if(!h.id){h.ts=h.ts||(Date.parse(h.date)||0);h.id="h"+h.ts.toString(36)+Math.random().toString(36).slice(2,5);Q.h[h.id]="s"}});
  status();if(!S.plan.length){showOnboard(true);return}
- cur=suggested();render();if(fresh&&app)save();lsave();qsave();status();if(app&&remote)mergeRemote();sched(600);
+ cur=restoreCur();render();if(fresh&&app)save();lsave();qsave();status();if(app&&remote)mergeRemote();sched(600);
 }
 S=null;
 if(!window.claude&&"serviceWorker" in navigator&&location.protocol==="https:"){window.addEventListener("load",()=>{navigator.serviceWorker.register("sw.js").catch(()=>{})})}
 try{$("ver").textContent="v"+APP_VERSION+" · "+APP_DATE+" · "+(window.claude?"claude.ai":"GitHub")}catch(e){}
+try{$("wl").checked=wantWake();if(!("wakeLock" in navigator)){$("wl").disabled=true;$("wl").parentNode.title="Stöds inte i den här webbläsaren"}else if(wantWake())wakeOn()}catch(e){}
 init();
 </script>
 </body>
