@@ -54,6 +54,7 @@ button{font:inherit;cursor:pointer}
 .fin{width:100%;margin-top:6px;padding:14px;font-size:17px;background:var(--ink);color:var(--bg);border:0;border-radius:12px;font-weight:600}
 #tm{position:fixed;left:8px;right:8px;top:calc(8px + env(safe-area-inset-top,0px));max-width:624px;margin:0 auto;padding:10px 14px 6px;background:var(--sf);border:1px solid var(--ln);border-radius:14px;box-shadow:0 4px 18px rgba(0,0,0,.25);display:none;z-index:20}
 #tm.show{display:block}
+#tm{pointer-events:none}#tm #tskip{pointer-events:auto}
 #tm .t{display:flex;justify-content:space-between;align-items:center;font-size:15px;font-weight:600;margin-bottom:2px}
 #tr{width:100%;height:30px;margin:0;-webkit-appearance:none;appearance:none;background:transparent;pointer-events:none}
 #tr::-webkit-slider-runnable-track{height:14px;border-radius:7px;background:linear-gradient(to right,var(--ac) var(--p,100%),var(--ln) var(--p,100%))}
@@ -71,6 +72,9 @@ body.typing #tm{padding:4px 10px 2px;border-radius:10px}body.typing #tm .t{font-
 .rad{display:block;padding:6px 0;font-size:15px}.fl{display:flex;flex-direction:column;gap:4px;margin-top:10px;font-size:14px;color:var(--mut)}.fl .mi,.fl select{width:100%}
 .rb{padding:10px 14px}.ex.rep{margin-bottom:4px}.nb{margin-left:auto}.nt{margin:10px 0 0;border-style:solid;border-color:var(--ac)}.hn{color:var(--ink)}
 #rdlg{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}#rdlg[hidden]{display:none}
+#gdlg{position:fixed;inset:0;z-index:45;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}#gdlg[hidden]{display:none}
+#gdb p{margin:0 0 10px;color:var(--ink)}#gdb ul{margin:0 0 12px;padding-left:20px}#gdb li{margin:3px 0}#gdb details{margin:4px 0 12px;font-size:14px}#gdb summary{cursor:pointer;color:var(--mut)}#gdb .hint{color:var(--mut)}.dlgb{max-height:85vh;overflow:auto}
+a.ver{text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
 #dlg{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}
 #dlg[hidden]{display:none}
 .dlgb{background:var(--sf);color:var(--ink);border-radius:16px;padding:20px;max-width:360px;width:100%;box-shadow:0 18px 50px rgba(0,0,0,.4)}
@@ -111,7 +115,7 @@ select{font:inherit;padding:9px 8px;border:1px solid var(--ln);border-radius:8px
 </style>
 </head>
 <body>
-<h1>Träningslogg <span id="ver" class="ver"></span></h1>
+<h1>Träningslogg <a href="#" id="ver" class="ver" title="Visa vad som är nytt"></a></h1>
 <div class="nav"><button class="on" data-view="train">Träna</button><button data-view="hist">Historik</button><button data-view="mall">Mall</button></div>
 <div class="stl"><p class="msg" id="st"></p><label class="wl"><input type="checkbox" id="wl"> Håll skärmen tänd</label></div><p class="msg" id="wlm" style="margin:-6px 0 8px"></p>
 <div id="bk" hidden><span id="bkt"></span><div class="row"><button class="go" data-bkgo="1">Säkerhetskopiera nu</button><button class="sm" data-bkno="1">Påminn senare</button></div></div>
@@ -129,6 +133,7 @@ select{font:inherit;padding:9px 8px;border:1px solid var(--ln);border-radius:8px
 </div>
 <div id="hist" hidden></div>
 <div id="rdlg" class="dlgw" hidden role="dialog" aria-modal="true" aria-labelledby="rdt"><div class="dlgb"><h2 id="rdt">Rapport till tränare</h2><p>Hur ska rapporten skickas? Appen kommer ihåg ditt val.</p><div id="rdm"></div><label id="rdtol" class="fl"><span id="rdtot"></span><input id="rdto" class="mi" autocomplete="off"></label><label class="fl"><span>Vad ska ingå?</span><select id="rdp"></select></label><p class="msg" id="rderr" style="color:#c0362c"></p><div class="row"><button class="sm" data-rdno="1">Avbryt</button><button class="sm" data-rdok="save">Spara</button><button class="danger" style="background:var(--ac);color:var(--acx)" data-rdok="send">Spara och skicka</button></div></div></div>
+<div id="gdlg" class="dlgw" hidden role="dialog" aria-modal="true" aria-labelledby="gdt"><div class="dlgb"><h2 id="gdt"></h2><div id="gdb"></div><div class="row" id="gdr"></div></div></div>
 <div id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgt"><div class="dlgb"><h2 id="dlgt">Ta bort all historik?</h2><p id="dlgm"></p><div class="row"><button class="sm" data-hallno="1">Avbryt</button><button class="danger" data-hallyes="1">Ja, ta bort allt</button></div></div></div>
 <div id="mall" hidden></div>
 <div id="pr" aria-live="polite"><canvas id="prc"></canvas><div class="prb"><div class="prg"></div><svg class="prt" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffe58a"/><stop offset=".55" stop-color="#f5c542"/><stop offset="1" stop-color="#c98a0c"/></linearGradient></defs><path d="M18 8h28v14c0 9-6 16-14 16s-14-7-14-16z" fill="url(#gold)"/><path d="M18 12H9c0 9 4 14 10 15M46 12h9c0 9-4 14-10 15" fill="none" stroke="url(#gold)" stroke-width="4" stroke-linecap="round"/><rect x="28" y="37" width="8" height="9" fill="url(#gold)"/><rect x="19" y="46" width="26" height="8" rx="2" fill="url(#gold)"/><path d="M27 14l-3 8" stroke="#fff8d6" stroke-width="3" stroke-linecap="round" opacity=".8"/></svg><b>Nytt personbästa!</b><span id="prn"></span><span id="prs"></span></div></div>
@@ -140,7 +145,7 @@ const PLAN=[];
 let S=null,cur=0,db=null,docRef=null,timer=null,saveT=null,app=null,hcol=null,saveP=Promise.resolve();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const APP_VERSION="1.8",APP_DATE="2026-12-09";
+const APP_VERSION="1.9",APP_DATE="2026-12-11";
 const topOf=r=>+String(r).split("-").pop();
 const LB=0.45359237,f2=v=>String(Math.round(v*100)/100);
 const pnum=v=>{const t=String(v).trim().replace(",",".");if(t===""||!/^\d*\.?\d+$/.test(t))return null;return+t};
@@ -456,10 +461,35 @@ document.addEventListener("click",ev=>{const t=ev.target.closest("button");if(!t
  else if(d.swx){swp=-1;render()}
 });
 document.addEventListener("input",ev=>{const i=ev.target.dataset;if(i.note!==undefined&&view==="train"){const x=draft()[+i.note];if(x){x.note=ev.target.value;save()}return}if(i.c!==undefined){const x=draft()[+i.c];x.c=ev.target.value;const pe=x.pi>=0?S.plan[cur].e[x.pi]:null;if(pe)pe.c=x.c;save();return}if(i.f===undefined)return;{const x=draft()[+i.e];x.s[+i.s][i.f]=i.f==="w"?toKg(ev.target.value,x.u):ev.target.value};save()});
-$("fin").onclick=()=>{grab();const dr=draft();const e=dr.map(x=>{const o={n:x.n,s:x.s.filter(y=>y.ok).map(y=>({w:y.w,r:y.r,g:y.g}))};if(x.c)o.c=x.c;if(x.note&&x.note.trim())o.note=x.note.trim();return o}).filter(x=>x.s.length);openNotes.clear();
+$("fin").onclick=()=>finishCheck();
+function finishPass(){grab();const dr=draft();const e=dr.map(x=>{const o={n:x.n,s:x.s.filter(y=>y.ok).map(y=>({w:y.w,r:y.r,g:y.g}))};if(x.c)o.c=x.c;if(x.note&&x.note.trim())o.note=x.note.trim();return o}).filter(x=>x.s.length);openNotes.clear();
  if(!e.length){$("msg").textContent="Logga minst ett set med Klart först.";return}
  const hi={id:"h"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),ts:Date.now(),date:new Date().toISOString().slice(0,10),p:cur,pn:S.plan[cur].n,e};S.history.push(hi);hput(hi);delete S.drafts[cur];cur=suggested();rememberCur();
- $("msg").textContent="Passet är sparat.";save();render()};
+ $("msg").textContent="Passet är sparat.";save();render()}
+/* ---- dialoger, release notes ---- */
+const RELEASES=[
+ {v:"1.9",d:"2026-12-11",n:["Frågar innan du avslutar ett pass där vissa set inte är klarmarkerade.","Tryck på versionsnumret för att se vad som är nytt.","Du kan trycka på flikar och knappar under timern medan den visas."]},
+ {v:"1.8",d:"2026-12-09",n:["Du hamnar i rätt pass när du öppnar appen igen efter skärmsläckaren.","Stabilare fokus på iPhone när timern syns. Timern krymper medan du skriver.","Ny ruta: Håll skärmen tänd."]},
+ {v:"1.7",d:"2026-12-07",n:["Föreslagen viktökning är 5 %, avrundat till 0,25 kg eller 0,5 lb."]},
+ {v:"1.6",d:"2026-12-07",n:["Timern stannar överst och fältet du skriver i hålls synligt på iPhone."]},
+ {v:"1.5",d:"2026-12-06",n:["Versionsinfo efter rubriken.","Rapporten till tränaren syns direkt i Mail.","Påminnelse om säkerhetskopia."]}];
+function gdlg(title,html,buttons){$("gdt").textContent=title;$("gdb").innerHTML=html;
+ $("gdr").innerHTML=buttons.map((b,i)=>`<button class="${b.main?"danger":"sm"}" ${b.main&&!b.warn?'style="background:var(--ac);color:var(--acx)"':""} data-gd="${i}">${esc(b.t)}</button>`).join("");
+ gdlg.cb=buttons.map(b=>b.f||null);$("gdlg").hidden=false;const f=$("gdr").querySelector("button");if(f)f.focus()}
+function gdClose(){$("gdlg").hidden=true}
+function showRelease(){const r=RELEASES[0],ul=x=>"<ul>"+x.n.map(t=>"<li>"+esc(t)+"</li>").join("")+"</ul>";
+ gdlg("Nytt i version "+r.v,`<p class="hint">${esc(r.d)}</p>${ul(r)}<details><summary>Tidigare versioner</summary>${RELEASES.slice(1).map(x=>`<p><b>${esc(x.v)}</b> <span class="hint">${esc(x.d)}</span></p>${ul(x)}`).join("")}</details>`,[{t:"Stäng",main:true}])}
+document.addEventListener("click",ev=>{const b=ev.target.closest("[data-gd]");if(b){const f=gdlg.cb&&gdlg.cb[+b.dataset.gd];gdClose();if(f)f();return}
+ if(ev.target.closest("#ver")){ev.preventDefault();showRelease()}});
+document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&!$("gdlg").hidden)gdClose()});
+function finishCheck(){grab();$("msg").textContent="";const dr=draft();let open=0,done=0;const exs=new Set();
+ dr.forEach((x,i)=>x.s.forEach(y=>{if(y.ok)done++;else{open++;exs.add(i)}}));
+ if(!done){$("msg").textContent="Logga minst ett set med Klart först.";return}
+ if(!open){finishPass();return}
+ const names=[...exs].map(i=>dr[i].n);
+ gdlg("Avsluta passet?",`<p>${open===1?"1 set är":open+" set är"} inte klarmarkerade${names.length?" i "+(names.length===1?"övningen ":"övningarna ")+names.map(n=>"<b>"+esc(n)+"</b>").join(", "):""}.</p><p class="hint">Set som inte är klarmarkerade sparas inte i loggen.</p>`,
+  [{t:"Fortsätt träna"},{t:"Avsluta ändå",main:true,warn:true,f:finishPass}])}
+
 
 let mp=0,mdel="",mpd=false,madd=false,mag="",mrs=false,maList=[];
 function tchg(){const d=S.drafts[mp];if(d&&!d.some(x=>x.s.some(s=>s.ok)))delete S.drafts[mp];save()}
