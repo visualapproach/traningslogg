@@ -38,6 +38,7 @@ h1{font-size:22px;margin:16px 0 4px}
 .swp .row{flex-wrap:wrap;margin:8px 0 0}
 .swp input{flex:1;min-width:0;font:inherit;padding:8px;border:1px solid var(--ln);border-radius:8px;background:var(--sf);color:var(--ink)}
 .ex .hr{margin-bottom:4px}
+.exa{display:flex;gap:4px;flex-wrap:nowrap}.exa .sm{padding:6px 9px;white-space:nowrap}.exa .sm:disabled{opacity:.35}
 .mi{font:inherit;padding:8px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--ink);min-width:0;flex:1}
 .mi.sr{width:72px;flex:none}
 .chip{display:inline-flex;gap:4px;align-items:center}
@@ -64,10 +65,11 @@ button{font:inherit;cursor:pointer}
 #tr::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--ac);border:4px solid var(--sf)}
 .msg{color:var(--mut);font-size:13px;margin-top:10px}
 .stl{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:-4px 0 10px}.stl .msg{margin:0}
+.nxb{width:100%;padding:12px;margin:0 0 12px;font-size:15px;border-style:dashed;color:var(--ac);border-color:var(--ac)}#nxbox h2{font-size:17px;margin:0 0 4px}#nxbox .wl{justify-content:flex-start;white-space:normal}#nxbox .wl input{flex:none;width:18px;height:18px}#nxbox .row{flex-wrap:wrap}#nxbox input#nxc{flex:1;min-width:0;font:inherit;padding:8px;border:1px solid var(--ln);border-radius:8px;background:var(--sf);color:var(--ink)}
 .wl{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px;white-space:nowrap}.wl input{width:18px;height:18px;margin:0;accent-color:var(--ac)}
 body.typing #tm{padding:4px 10px 2px;border-radius:10px}body.typing #tm .t{font-size:12px;margin:0}body.typing #tskip{padding:2px 8px;font-size:12px}body.typing #tr{height:18px}
 .ver{font-size:11px;font-weight:400;color:var(--mut);letter-spacing:.02em;vertical-align:middle;margin-left:4px}
-.onb{margin-top:8px}.onb h2{font-size:20px;margin:0 0 8px}.onb p{margin:0 0 12px}.onbb{width:100%;padding:14px;font-size:17px;margin-bottom:4px}
+.onb{margin-top:8px}.onb h2{font-size:20px;margin:0 0 8px}.onb p{margin:0 0 12px}.onbb{width:100%;padding:14px;font-size:17px;margin-bottom:8px}.onbe{color:var(--ink);font-weight:600}
 #bk{background:var(--sf);border:1px solid #f5c542;border-left:5px solid #f5c542;border-radius:12px;padding:12px;margin:0 0 12px;font-size:15px}#bk .row{margin-top:8px}#bk .go{padding:8px 14px}
 .rad{display:block;padding:6px 0;font-size:15px}.fl{display:flex;flex-direction:column;gap:4px;margin-top:10px;font-size:14px;color:var(--mut)}.fl .mi,.fl select{width:100%}
 .rb{padding:10px 14px}.ex.rep{margin-bottom:4px}.nb{margin-left:auto}.nt{margin:10px 0 0;border-style:solid;border-color:var(--ac)}.hn{color:var(--ink)}
@@ -119,11 +121,11 @@ select{font:inherit;padding:9px 8px;border:1px solid var(--ln);border-radius:8px
 <div class="nav"><button class="on" data-view="train">Träna</button><button data-view="hist">Historik</button><button data-view="mall">Mall</button></div>
 <div class="stl"><p class="msg" id="st"></p><label class="wl"><input type="checkbox" id="wl"> Håll skärmen tänd</label></div><p class="msg" id="wlm" style="margin:-6px 0 8px"></p>
 <div id="bk" hidden><span id="bkt"></span><div class="row"><button class="go" data-bkgo="1">Säkerhetskopiera nu</button><button class="sm" data-bkno="1">Påminn senare</button></div></div>
-<div id="onb" hidden><div class="ex onb"><h2>Välkommen till Träningsloggen</h2><p>Börja med att importera ditt träningsschema. Det sparas sedan på den här enheten, och du kan ändra det under fliken Mall.</p>
-<button class="go onbb" data-onbpick="1">Välj schemafil</button><input type="file" id="onbfile" accept=".txt,.json,.csv,text/plain,application/json" hidden>
+<div id="onb" hidden><div class="ex onb"><h2>Välkommen till Träningsloggen</h2><p>Öppna ditt träningsschema eller börja med en tom mall och bygg upp den själv. Allt sparas på den här enheten, och du kan ändra schemat när som helst under fliken Mall.</p>
+<button class="go onbb" data-onbpick="1">Öppna schemafil</button><button class="sm onbb onbe" data-onbempty="1">Starta med tom mall</button><input type="file" id="onbfile" accept=".txt,.json,.csv,text/plain,application/json" hidden>
 <p class="msg" id="onbmsg" style="color:#c0362c"></p>
 <p class="hint">Schemat är en vanlig textfil. Varje pass börjar med <b>#</b> och namnet, varje övning skrivs som <b>namn ; set ; kommentar</b>, till exempel <i>Knäböj ; 3x8-10</i>. Du kan också välja en exportfil från Träningslogg, så följer historiken med.</p>
-<button class="sm" data-onbex="1">Ladda ner exempelschema</button></div></div>
+</div></div>
 <div id="train">
 <p class="sub" id="sub"></p>
 <div class="tabs" id="tabs"></div>
@@ -145,7 +147,7 @@ const PLAN=[];
 let S=null,cur=0,db=null,docRef=null,timer=null,saveT=null,app=null,hcol=null,saveP=Promise.resolve();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const APP_VERSION="1.9",APP_DATE="2026-12-11";
+const APP_VERSION="1.11",APP_DATE="2026-12-14";
 const topOf=r=>+String(r).split("-").pop();
 const LB=0.45359237,f2=v=>String(Math.round(v*100)/100);
 const pnum=v=>{const t=String(v).trim().replace(",",".");if(t===""||!/^\d*\.?\d+$/.test(t))return null;return+t};
@@ -197,7 +199,7 @@ function backedUp(){S.lastBackup=Date.now();S.backupSnooze=0;save();showBackup()
 function keepFocus(fn){const a=document.activeElement,inList=a&&a.closest&&a.closest("#list");if(!inList)return fn();
  const sel=["f","e","s","c","note"].map(k=>a.dataset[k]!==undefined?`[data-${k}="${a.dataset[k]}"]`:"").join(""),st=a.selectionStart,en=a.selectionEnd,y=scrollY;fn();
  const b=sel&&document.querySelector("#list "+(a.tagName.toLowerCase())+sel);if(b){b.focus({preventScroll:true});try{b.setSelectionRange(st,en)}catch(e){}scrollTo(0,y)}}
-function render(){return keepFocus(render0)}
+function render(){return keepFocus(()=>{render0();$("list").insertAdjacentHTML("beforeend",addBlock())})}
 function render0(){showBackup();
  const sg=suggested();
  $("sub").textContent="Föreslaget pass: "+S.plan[sg].n+(S.plan[sg].d?" ("+S.plan[sg].d+")":"");
@@ -448,10 +450,13 @@ document.addEventListener("click",ev=>{const t=ev.target.closest("button");if(!t
  else if(d.notet!==undefined){const i=+d.notet,x=draft()[i];if(openNotes.has(i)&&!(x&&x.note)){openNotes.delete(i)}else openNotes.add(i);render();const ta=document.querySelector(`[data-note="${i}"]`);if(ta)ta.focus()}
  else if(d.unit!==undefined){const x=draft()[+d.unit];x.u=x.u==="lb"?"kg":"lb";const pe=x.pi>=0?S.plan[cur].e[x.pi]:null;if(pe)pe.u=x.u;save();render()}
  else if(d.ok){const[e,s]=d.ok.split(".").map(Number),x=draft()[e].s[s];x.ok=!x.ok;
-  if(x.ok){if(x.r==="")x.r=String(topOf(x.g));startTimer()}save();
+  if(x.ok){if(x.r==="")x.r=String(topOf(x.g));if(draft().some(q=>q.s.some(z=>!z.ok)))startTimer();else stopTimer()}save();
   const row=t.closest(".set");if(row){row.classList.toggle("done",x.ok);t.textContent=x.ok?"Ångra":"Klart";const ii=row.querySelectorAll("input");if(ii[0])ii[0].value=showW(x.w,draft()[e].u);if(ii[1])ii[1].value=x.r;const rc=x.ok?recFor(e,s):null;row.classList.toggle("pr",!!rc);if(rc)celebrate(rc,draft()[e])}else render()}
  else if(d.add!==undefined){const e=draft()[+d.add],l=e.s[e.s.length-1];e.s.push({g:l?l.g:"8-12",w:l?l.w:"",r:"",ok:false});save();render()}
  else if(d.ds){const[e,s]=d.ds.split(".").map(Number);draft()[e].s.splice(s,1);save();render()}
+ else if(d.xu!==undefined||d.xd!==undefined){const i=+(d.xu!==undefined?d.xu:d.xd),j=d.xu!==undefined?i-1:i+1,dr=draft();
+  if(j>=0&&j<dr.length){[dr[i],dr[j]]=[dr[j],dr[i]];pendEx=-1;swp=-1;const oi=openNotes.has(i),oj=openNotes.has(j);openNotes.delete(i);openNotes.delete(j);if(oi)openNotes.add(j);if(oj)openNotes.add(i);save();render();
+   const b=document.querySelector(`[data-${d.xu!==undefined?"xu":"xd"}="${j}"]`);if(b&&!b.disabled)b.focus({preventScroll:true});const c=document.querySelectorAll("#list .ex")[j];if(c&&c.scrollIntoView)c.scrollIntoView({block:"nearest",behavior:"smooth"})}}
  else if(d.rx!==undefined){pendEx=+d.rx;swp=-1;render()}
  else if(d.rxn){pendEx=-1;render()}
  else if(d.rxy!==undefined){draft().splice(+d.rxy,1);pendEx=-1;swp=-1;save();render()}
@@ -462,12 +467,15 @@ document.addEventListener("click",ev=>{const t=ev.target.closest("button");if(!t
 });
 document.addEventListener("input",ev=>{const i=ev.target.dataset;if(i.note!==undefined&&view==="train"){const x=draft()[+i.note];if(x){x.note=ev.target.value;save()}return}if(i.c!==undefined){const x=draft()[+i.c];x.c=ev.target.value;const pe=x.pi>=0?S.plan[cur].e[x.pi]:null;if(pe)pe.c=x.c;save();return}if(i.f===undefined)return;{const x=draft()[+i.e];x.s[+i.s][i.f]=i.f==="w"?toKg(ev.target.value,x.u):ev.target.value};save()});
 $("fin").onclick=()=>finishCheck();
-function finishPass(){grab();const dr=draft();const e=dr.map(x=>{const o={n:x.n,s:x.s.filter(y=>y.ok).map(y=>({w:y.w,r:y.r,g:y.g}))};if(x.c)o.c=x.c;if(x.note&&x.note.trim())o.note=x.note.trim();return o}).filter(x=>x.s.length);openNotes.clear();
+function stopTimer(){clearInterval(timer);timer=null;$("tm").classList.remove("show")}
+function finishPass(){grab();stopTimer();const dr=draft();const e=dr.map(x=>{const o={n:x.n,s:x.s.filter(y=>y.ok).map(y=>({w:y.w,r:y.r,g:y.g}))};if(x.c)o.c=x.c;if(x.note&&x.note.trim())o.note=x.note.trim();return o}).filter(x=>x.s.length);openNotes.clear();
  if(!e.length){$("msg").textContent="Logga minst ett set med Klart först.";return}
  const hi={id:"h"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),ts:Date.now(),date:new Date().toISOString().slice(0,10),p:cur,pn:S.plan[cur].n,e};S.history.push(hi);hput(hi);delete S.drafts[cur];cur=suggested();rememberCur();
  $("msg").textContent="Passet är sparat.";save();render()}
 /* ---- dialoger, release notes ---- */
 const RELEASES=[
+ {v:"1.11",d:"2026-12-14",n:["Flytta övningar upp och ner med pilarna i Träna. Det gäller bara det pågående passet.","Vilotimern startar inte efter det sista setet i passet och stängs när du avslutar passet.","Första start: välj mellan att öppna en schemafil eller börja med en tom mall."]},
+ {v:"1.10",d:"2026-12-14",n:["Ny knapp längst ner i passet: + Ny övning. Välj från övningsdatabasen eller skriv en egen, och lägg den valfritt även i mallen."]},
  {v:"1.9",d:"2026-12-11",n:["Frågar innan du avslutar ett pass där vissa set inte är klarmarkerade.","Tryck på versionsnumret för att se vad som är nytt.","Du kan trycka på flikar och knappar under timern medan den visas."]},
  {v:"1.8",d:"2026-12-09",n:["Du hamnar i rätt pass när du öppnar appen igen efter skärmsläckaren.","Stabilare fokus på iPhone när timern syns. Timern krymper medan du skriver.","Ny ruta: Håll skärmen tänd."]},
  {v:"1.7",d:"2026-12-07",n:["Föreslagen viktökning är 5 %, avrundat till 0,25 kg eller 0,5 lb."]},
@@ -482,6 +490,24 @@ function showRelease(){const r=RELEASES[0],ul=x=>"<ul>"+x.n.map(t=>"<li>"+esc(t)
 document.addEventListener("click",ev=>{const b=ev.target.closest("[data-gd]");if(b){const f=gdlg.cb&&gdlg.cb[+b.dataset.gd];gdClose();if(f)f();return}
  if(ev.target.closest("#ver")){ev.preventDefault();showRelease()}});
 document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&!$("gdlg").hidden)gdClose()});
+/* ---- lägg till övning i pågående pass ---- */
+let nxOpen=false,nxG="",nxList=[];
+function addBlock(){if(!nxOpen)return`<button class="sm nxb" data-nx="1">+ Ny övning</button>`;
+ const gs=Object.keys(EXDB),cg=nxG||gs[0];nxList=EXDB[cg];
+ return`<div class="ex swp" id="nxbox"><h2>Ny övning</h2><p class="hint">Läggs till sist i det här passet. Muskelgrupp:</p><select id="nxg">`+gs.map(g=>`<option${g===cg?" selected":""}>${esc(g)}</option>`).join("")+`</select><div class="row">`+nxList.map((n,k)=>`<button class="sm" data-nxk="${k}">${esc(n)}</button>`).join("")+`</div><div class="row"><input id="nxc" placeholder="Egen övning" autocomplete="off"><button class="sm" data-nxc="1">Lägg till</button></div><label class="wl" style="margin-top:10px"><input type="checkbox" id="nxt"> Lägg också till i mallen för ${esc(S.plan[cur].n)}</label><div class="row"><button class="sm" data-nxx="1">Stäng</button></div></div>`}
+function addExercise(name){name=String(name||"").trim();if(!name)return;const tpl=$("nxt")&&$("nxt").checked,dr=draft(),R=["8-12","8-12","8-12"];
+ const x={n:name,pi:-1,c:"",u:"kg",s:R.map((g,j)=>({g,w:sugWeight(name,j,"kg"),r:"",ok:false}))};
+ if(tpl){S.plan[cur].e.push({n:name,r:R.slice()});x.pi=S.plan[cur].e.length-1}
+ dr.push(x);nxOpen=false;nxG="";save();render();
+ const cards=document.querySelectorAll("#list .ex");const c=cards[dr.length-1];if(c&&c.scrollIntoView)c.scrollIntoView({block:"center",behavior:"smooth"});
+ $("msg").textContent=name+" är tillagd"+(tpl?" i passet och i mallen.":" i det här passet.")}
+document.addEventListener("click",ev=>{const t=ev.target.closest("button");if(!t||!S)return;const d=t.dataset;
+ if(d.nx){nxOpen=true;render();const b=$("nxbox");if(b&&b.scrollIntoView)b.scrollIntoView({block:"start",behavior:"smooth"})}
+ else if(d.nxx){nxOpen=false;render()}
+ else if(d.nxk!==undefined)addExercise(nxList[+d.nxk]);
+ else if(d.nxc)addExercise(($("nxc")||{}).value)});
+document.addEventListener("change",ev=>{if(ev.target.id==="nxg"){nxG=ev.target.value;render()}});
+document.addEventListener("keydown",ev=>{if(ev.key==="Enter"&&ev.target.id==="nxc"){ev.preventDefault();addExercise(ev.target.value)}});
 function finishCheck(){grab();$("msg").textContent="";const dr=draft();let open=0,done=0;const exs=new Set();
  dr.forEach((x,i)=>x.s.forEach(y=>{if(y.ok)done++;else{open++;exs.add(i)}}));
  if(!done){$("msg").textContent="Logga minst ett set med Klart först.";return}
@@ -555,7 +581,7 @@ document.addEventListener("input",ev=>{const i=ev.target.dataset;if(!S||view!=="
  else if(i.mf){const e=S.plan[mp].e[+i.mi];if(!e)return;const v=ev.target.value;if(i.mf==="n")e.n=v;else if(i.mf==="c")e.c=v;else if(i.mf==="r")e.r[+i.k]=v;tchg()}});
 let pendEx=-1,swp=-1,swg="",swList=[];
 function exHead(e,ei){
- let h=`<div class="hr"><h2>${esc(e.n)}</h2><span><button class="sm" data-sw="${ei}">Byt</button> <button class="sm" data-rx="${ei}">Ta bort</button></span></div>`;
+ let h=`<div class="hr"><h2>${esc(e.n)}</h2><span class="exa"><button class="sm" data-xu="${ei}" aria-label="Flytta upp"${ei===0?" disabled":""}>↑</button><button class="sm" data-xd="${ei}" aria-label="Flytta ner"${ei===draft().length-1?" disabled":""}>↓</button><button class="sm" data-sw="${ei}">Byt</button><button class="sm" data-rx="${ei}">Ta bort</button></span></div>`;
  if(pendEx===ei)h+=`<p class="hint">Ta bort övningen från det här passet? <button class="sm" data-rxy="${ei}">Ja, ta bort</button> <button class="sm" data-rxn="1">Avbryt</button></p>`;
  if(swp===ei){const cg=swg||groupOf(e.n)||Object.keys(EXDB)[0];swList=EXDB[cg].filter(n=>n!==e.n);
   h+=`<div class="swp"><p class="hint">Byt ut övningen bara i det här passet. Muskelgrupp:</p><select id="swg">`+Object.keys(EXDB).map(g=>`<option${g===cg?" selected":""}>${esc(g)}</option>`).join("")+`</select><div class="row">`+swList.map((n,k)=>`<button class="sm" data-pk="${k}">${esc(n)}</button>`).join("")+`</div><div class="row"><input id="swc" placeholder="Egen övning"><button class="sm" data-pc="1">Använd</button><button class="sm" data-swx="1">Stäng</button></div></div>`}
@@ -598,7 +624,7 @@ document.addEventListener("click",ev=>{const t=ev.target.closest("button");if(!t
  else if(d.bkgo){doExport()}
  else if(d.bkno){S.backupSnooze=Date.now()+3*DAY;save();showBackup()}
  else if(d.onbpick){$("onbfile").click()}
- else if(d.onbex){saveFile("exempelschema.txt",SCHED_EXAMPLE,"text/plain")}
+ else if(d.onbempty){S.plan=[{n:"Pass 1",d:"",e:[]}];S.base=null;S.drafts={};cur=0;save();showOnboard(false);setView("mall");$("mmsg").textContent="Döp passet och lägg till övningar. Lägg till fler pass med + Nytt pass."}
  else if(d.repset){repDialog()}
  else if(d.rdok){if(repSave()&&d.rdok==="send")repSend()}
  else if(d.rdno){$("rdlg").hidden=true}
