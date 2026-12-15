@@ -75,7 +75,7 @@ body.typing #tm{padding:4px 10px 2px;border-radius:10px}body.typing #tm .t{font-
 .rb{padding:10px 14px}.ex.rep{margin-bottom:4px}.nb{margin-left:auto}.nt{margin:10px 0 0;border-style:solid;border-color:var(--ac)}.hn{color:var(--ink)}
 #rdlg{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}#rdlg[hidden]{display:none}
 #gdlg{position:fixed;inset:0;z-index:45;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}#gdlg[hidden]{display:none}
-#gdb p{margin:0 0 10px;color:var(--ink)}#gdb ul{margin:0 0 12px;padding-left:20px}#gdb li{margin:3px 0}#gdb details{margin:4px 0 12px;font-size:14px}#gdb summary{cursor:pointer;color:var(--mut)}#gdb .hint{color:var(--mut)}.dlgb{max-height:85vh;overflow:auto}
+#gdb p{margin:0 0 10px;color:var(--ink)}.fst{width:100%;border-collapse:separate;border-spacing:6px 0;margin:0 -6px 12px;text-align:center}.fst td{width:33.3%;background:var(--bg);border-radius:10px;padding:8px 4px;color:var(--mut);font-size:12px}.fst b{display:block;font-size:20px;color:var(--ink)}.fpb{background:linear-gradient(#fff3c4,#ffe58a);color:#5a3a00!important;border-radius:10px;padding:8px 10px}#gdb ul{margin:0 0 12px;padding-left:20px}#gdb li{margin:3px 0}#gdb details{margin:4px 0 12px;font-size:14px}#gdb summary{cursor:pointer;color:var(--mut)}#gdb .hint{color:var(--mut)}.dlgb{max-height:85vh;overflow:auto}
 a.ver{text-decoration:underline dotted;text-underline-offset:3px;cursor:pointer}
 #dlg{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.5);display:flex;align-items:center;justify-content:center;padding:16px}
 #dlg[hidden]{display:none}
@@ -134,6 +134,7 @@ select{font:inherit;padding:9px 8px;border:1px solid var(--ln);border-radius:8px
 <p class="msg" id="msg"></p>
 </div>
 <div id="hist" hidden></div>
+<datalist id="exall"></datalist>
 <div id="rdlg" class="dlgw" hidden role="dialog" aria-modal="true" aria-labelledby="rdt"><div class="dlgb"><h2 id="rdt">Rapport till tränare</h2><p>Hur ska rapporten skickas? Appen kommer ihåg ditt val.</p><div id="rdm"></div><label id="rdtol" class="fl"><span id="rdtot"></span><input id="rdto" class="mi" autocomplete="off"></label><label class="fl"><span>Vad ska ingå?</span><select id="rdp"></select></label><p class="msg" id="rderr" style="color:#c0362c"></p><div class="row"><button class="sm" data-rdno="1">Avbryt</button><button class="sm" data-rdok="save">Spara</button><button class="danger" style="background:var(--ac);color:var(--acx)" data-rdok="send">Spara och skicka</button></div></div></div>
 <div id="gdlg" class="dlgw" hidden role="dialog" aria-modal="true" aria-labelledby="gdt"><div class="dlgb"><h2 id="gdt"></h2><div id="gdb"></div><div class="row" id="gdr"></div></div></div>
 <div id="dlg" hidden role="dialog" aria-modal="true" aria-labelledby="dlgt"><div class="dlgb"><h2 id="dlgt">Ta bort all historik?</h2><p id="dlgm"></p><div class="row"><button class="sm" data-hallno="1">Avbryt</button><button class="danger" data-hallyes="1">Ja, ta bort allt</button></div></div></div>
@@ -147,7 +148,7 @@ const PLAN=[];
 let S=null,cur=0,db=null,docRef=null,timer=null,saveT=null,app=null,hcol=null,saveP=Promise.resolve();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const APP_VERSION="1.11",APP_DATE="2026-12-14";
+const APP_VERSION="1.13",APP_DATE="2026-12-15";
 const topOf=r=>+String(r).split("-").pop();
 const LB=0.45359237,f2=v=>String(Math.round(v*100)/100);
 const pnum=v=>{const t=String(v).trim().replace(",",".");if(t===""||!/^\d*\.?\d+$/.test(t))return null;return+t};
@@ -185,7 +186,18 @@ const EXDB={
 "Biceps":["Preachercurl","Bicepcurl med hantel","Bicepcurl i kabel","Hammarcurl","Incline curl","Curl med skivstång"],
 "Mage":["Kabelcrunches","Liggande benlyft","Hängande knälyft","Plankan","Ab wheel","Sidoböj med hantel"],
 "Vader":["Vadpress","Stående vadlyft","Sittande vadlyft"]};
-function groupOf(n){for(const g in EXDB)if(EXDB[g].includes(n))return g;return""}
+const OWN="Egna övningar";
+const EXBASE=()=>Object.values(EXDB).flat();
+function customs(){if(!S)return[];S.settings=S.settings||{};return S.settings.custom||(S.settings.custom=[])}
+function allKnown(){const base=new Set(EXBASE()),set=new Set(base),own=[];const add=n=>{if(n&&!set.has(n)){set.add(n);own.push(n)}};
+ customs().forEach(c=>add(c.n));(S&&S.history||[]).forEach(h=>h.e.forEach(e=>add(e.n)));(S&&S.plan||[]).forEach(p=>p.e.forEach(e=>add(e.n)));
+ own.sort((a,b)=>a.localeCompare(b,"sv"));return{set,own}}
+function exGroups(){return allKnown().own.length?[OWN,...Object.keys(EXDB)]:Object.keys(EXDB)}
+function exFor(g){if(g===OWN)return allKnown().own;const base=EXDB[g]||[];return base.concat(customs().filter(c=>c.g===g&&!base.includes(c.n)).map(c=>c.n))}
+function canonName(n){n=String(n||"").trim().replace(/\s+/g," ");if(!n)return"";const k=n.toLocaleLowerCase("sv");for(const x of allKnown().set)if(x.toLocaleLowerCase("sv")===k)return x;return n}
+function rememberCustom(n,g){if(!n||EXBASE().includes(n))return;const c=customs(),o=c.find(x=>x.n===n);if(o){if(!o.g&&g&&g!==OWN)o.g=g;return}c.push({n,g:g&&g!==OWN?g:""})}
+function fillExAll(){const d=$("exall");if(d)d.innerHTML=[...allKnown().set].sort((a,b)=>a.localeCompare(b,"sv")).map(n=>`<option value="${esc(n)}">`).join("")}
+function groupOf(n){for(const g in EXDB)if(EXDB[g].includes(n))return g;const c=customs().find(x=>x.n===n);if(c&&c.g)return c.g;return allKnown().own.includes(n)?OWN:""}
 function draft(){if(!S.drafts[cur]){S.drafts[cur]=S.plan[cur].e.map((e,i)=>({n:e.n,pi:i,c:e.c||"",u:e.u==="lb"?"lb":"kg",s:e.r.map((g,j)=>({g,w:sugWeight(e.n,j,e.u),r:"",ok:false}))}))}
  S.drafts[cur].forEach((x,i)=>{if(x.pi===undefined){x.pi=i;x.c=(S.plan[cur].e[i]&&S.plan[cur].e[i].c)||""}});return S.drafts[cur]}
 
@@ -199,7 +211,7 @@ function backedUp(){S.lastBackup=Date.now();S.backupSnooze=0;save();showBackup()
 function keepFocus(fn){const a=document.activeElement,inList=a&&a.closest&&a.closest("#list");if(!inList)return fn();
  const sel=["f","e","s","c","note"].map(k=>a.dataset[k]!==undefined?`[data-${k}="${a.dataset[k]}"]`:"").join(""),st=a.selectionStart,en=a.selectionEnd,y=scrollY;fn();
  const b=sel&&document.querySelector("#list "+(a.tagName.toLowerCase())+sel);if(b){b.focus({preventScroll:true});try{b.setSelectionRange(st,en)}catch(e){}scrollTo(0,y)}}
-function render(){return keepFocus(()=>{render0();$("list").insertAdjacentHTML("beforeend",addBlock())})}
+function render(){return keepFocus(()=>{render0();fillExAll();$("list").insertAdjacentHTML("beforeend",addBlock())})}
 function render0(){showBackup();
  const sg=suggested();
  $("sub").textContent="Föreslaget pass: "+S.plan[sg].n+(S.plan[sg].d?" ("+S.plan[sg].d+")":"");
@@ -470,10 +482,15 @@ $("fin").onclick=()=>finishCheck();
 function stopTimer(){clearInterval(timer);timer=null;$("tm").classList.remove("show")}
 function finishPass(){grab();stopTimer();const dr=draft();const e=dr.map(x=>{const o={n:x.n,s:x.s.filter(y=>y.ok).map(y=>({w:y.w,r:y.r,g:y.g}))};if(x.c)o.c=x.c;if(x.note&&x.note.trim())o.note=x.note.trim();return o}).filter(x=>x.s.length);openNotes.clear();
  if(!e.length){$("msg").textContent="Logga minst ett set med Klart först.";return}
+ const pbs=e.filter(x=>{const h=histMax(x.n);if(!h.mw&&!h.mv)return false;return x.s.some(y=>{const w=nn(y.w),v=w*nn(y.r);return w>h.mw||v>h.mv})}).map(x=>x.n);
  const hi={id:"h"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),ts:Date.now(),date:new Date().toISOString().slice(0,10),p:cur,pn:S.plan[cur].n,e};S.history.push(hi);hput(hi);delete S.drafts[cur];cur=suggested();rememberCur();
- $("msg").textContent="Passet är sparat.";save();render()}
+ $("msg").textContent="";save();render();setView("hist");scrollTo(0,0);showFinished(hi,pbs)}
+function showFinished(h,pbs){let sets=0,vol=0;h.e.forEach(x=>x.s.forEach(y=>{sets++;vol+=nn(y.w)*nn(y.r)}));
+ gdlg("Passet är sparat ✓",`<p><b>${esc(h.pn)}</b> · ${esc(h.date)}</p><table class="fst"><tr><td><b>${h.e.length}</b>övningar</td><td><b>${sets}</b>set</td><td><b>${fmt(vol)}</b>kg volym</td></tr></table>${pbs.length?`<p class="fpb">🏆 Nytt personbästa i ${pbs.map(n=>"<b>"+esc(n)+"</b>").join(", ")}</p>`:""}<p class="hint">Nästa pass: ${esc(S.plan[cur]?S.plan[cur].n:"")}</p>`,[{t:"OK",main:true}])}
 /* ---- dialoger, release notes ---- */
 const RELEASES=[
+ {v:"1.13",d:"2026-12-15",n:["Egna övningar sparas och går att välja nästa gång, under sin muskelgrupp och under Egna övningar.","Skriver du en övning som redan finns, även med annan stor eller liten bokstav, används den befintliga så att statistiken hamnar rätt.","Förslag medan du skriver en egen övning."]},
+ {v:"1.12",d:"2026-12-15",n:["Tydlig bekräftelse när du avslutar ett pass, med en sammanfattning. Appen går sedan till Historik."]},
  {v:"1.11",d:"2026-12-14",n:["Flytta övningar upp och ner med pilarna i Träna. Det gäller bara det pågående passet.","Vilotimern startar inte efter det sista setet i passet och stängs när du avslutar passet.","Första start: välj mellan att öppna en schemafil eller börja med en tom mall."]},
  {v:"1.10",d:"2026-12-14",n:["Ny knapp längst ner i passet: + Ny övning. Välj från övningsdatabasen eller skriv en egen, och lägg den valfritt även i mallen."]},
  {v:"1.9",d:"2026-12-11",n:["Frågar innan du avslutar ett pass där vissa set inte är klarmarkerade.","Tryck på versionsnumret för att se vad som är nytt.","Du kan trycka på flikar och knappar under timern medan den visas."]},
@@ -493,9 +510,9 @@ document.addEventListener("keydown",ev=>{if(ev.key==="Escape"&&!$("gdlg").hidden
 /* ---- lägg till övning i pågående pass ---- */
 let nxOpen=false,nxG="",nxList=[];
 function addBlock(){if(!nxOpen)return`<button class="sm nxb" data-nx="1">+ Ny övning</button>`;
- const gs=Object.keys(EXDB),cg=nxG||gs[0];nxList=EXDB[cg];
- return`<div class="ex swp" id="nxbox"><h2>Ny övning</h2><p class="hint">Läggs till sist i det här passet. Muskelgrupp:</p><select id="nxg">`+gs.map(g=>`<option${g===cg?" selected":""}>${esc(g)}</option>`).join("")+`</select><div class="row">`+nxList.map((n,k)=>`<button class="sm" data-nxk="${k}">${esc(n)}</button>`).join("")+`</div><div class="row"><input id="nxc" placeholder="Egen övning" autocomplete="off"><button class="sm" data-nxc="1">Lägg till</button></div><label class="wl" style="margin-top:10px"><input type="checkbox" id="nxt"> Lägg också till i mallen för ${esc(S.plan[cur].n)}</label><div class="row"><button class="sm" data-nxx="1">Stäng</button></div></div>`}
-function addExercise(name){name=String(name||"").trim();if(!name)return;const tpl=$("nxt")&&$("nxt").checked,dr=draft(),R=["8-12","8-12","8-12"];
+ const gs=exGroups(),cg=(gs.includes(nxG)?nxG:"")||gs[0];nxList=exFor(cg);
+ return`<div class="ex swp" id="nxbox"><h2>Ny övning</h2><p class="hint">Läggs till sist i det här passet. Muskelgrupp:</p><select id="nxg">`+gs.map(g=>`<option${g===cg?" selected":""}>${esc(g)}</option>`).join("")+`</select><div class="row">`+nxList.map((n,k)=>`<button class="sm" data-nxk="${k}">${esc(n)}</button>`).join("")+`</div><div class="row"><input id="nxc" list="exall" placeholder="Egen övning" autocomplete="off"><button class="sm" data-nxc="1">Lägg till</button></div><label class="wl" style="margin-top:10px"><input type="checkbox" id="nxt"> Lägg också till i mallen för ${esc(S.plan[cur].n)}</label><div class="row"><button class="sm" data-nxx="1">Stäng</button></div></div>`}
+function addExercise(name){name=canonName(name);if(!name)return;rememberCustom(name,nxG||exGroups()[0]);const tpl=$("nxt")&&$("nxt").checked,dr=draft(),R=["8-12","8-12","8-12"];
  const x={n:name,pi:-1,c:"",u:"kg",s:R.map((g,j)=>({g,w:sugWeight(name,j,"kg"),r:"",ok:false}))};
  if(tpl){S.plan[cur].e.push({n:name,r:R.slice()});x.pi=S.plan[cur].e.length-1}
  dr.push(x);nxOpen=false;nxG="";save();render();
@@ -528,10 +545,10 @@ function renderMall(){
  h+=`<div class="ex"><div class="row"><input class="mi" placeholder="Passnamn" value="${esc(p.n)}" data-mn="n"><input class="mi" placeholder="Dag (valfritt)" value="${esc(p.d||"")}" data-mn="d"></div>`+(P.length<2?"":mpd?`<p class="hint">Ta bort hela passet ur mallen? Historiken finns kvar. <button class="sm" data-mpy="1">Ja, ta bort</button> <button class="sm" data-mpn="1">Avbryt</button></p>`:`<button class="sm" data-mpd="1">Ta bort pass</button>`)+`</div>`;
  p.e.forEach((e,i)=>{
   h+=`<div class="ex"><div class="row"><input class="mi" list="exnames" value="${esc(e.n)}" data-mi="${i}" data-mf="n"><button class="sm" data-mu="${i}">↑</button><button class="sm" data-md="${i}">↓</button>`+(mdel===String(i)?`<button class="sm" data-mxy="${i}">Ja, ta bort</button><button class="sm" data-mxn="1">Avbryt</button>`:`<button class="sm" data-mx="${i}">Ta bort</button>`)+`</div><div class="row">`+e.r.map((r,k)=>`<span class="chip"><input class="mi sr" value="${esc(r)}" aria-label="Rep-intervall" data-mi="${i}" data-mf="r" data-k="${k}"><button class="xb" data-mdk="${i}.${k}" title="Ta bort set">×</button></span>`).join("")+`<button class="sm" data-mak="${i}">+ Set</button></div><textarea class="cm" rows="1" placeholder="Kommentar" data-mi="${i}" data-mf="c">${esc(e.c||"")}</textarea></div>`});
- if(madd){const cg=mag||Object.keys(EXDB)[0];maList=EXDB[cg];
-  h+=`<div class="ex"><p class="hint">Lägg till övning i ${esc(p.n)}. Muskelgrupp:</p><select id="mag">`+Object.keys(EXDB).map(g=>`<option${g===cg?" selected":""}>${esc(g)}</option>`).join("")+`</select><div class="row" style="margin-top:8px">`+maList.map((n,k)=>`<button class="sm" data-mpk="${k}">${esc(n)}</button>`).join("")+`</div><div class="row"><input class="mi" id="mac" placeholder="Egen övning"><button class="sm" data-mpc="1">Lägg till</button><button class="sm" data-mpx="1">Stäng</button></div></div>`}
+ if(madd){const gs=exGroups(),cg=(gs.includes(mag)?mag:"")||gs[0];maList=exFor(cg);
+  h+=`<div class="ex"><p class="hint">Lägg till övning i ${esc(p.n)}. Muskelgrupp:</p><select id="mag">`+gs.map(g=>`<option${g===cg?" selected":""}>${esc(g)}</option>`).join("")+`</select><div class="row" style="margin-top:8px">`+maList.map((n,k)=>`<button class="sm" data-mpk="${k}">${esc(n)}</button>`).join("")+`</div><div class="row"><input class="mi" id="mac" list="exall" placeholder="Egen övning" autocomplete="off"><button class="sm" data-mpc="1">Lägg till</button><button class="sm" data-mpx="1">Stäng</button></div></div>`}
  else h+=`<button class="sm" data-maddb="1">+ Lägg till övning</button>`;
- h+=`<div class="ex" style="margin-top:12px">`+(mrs?`<p class="hint">Återställ hela mallen till det schema du importerade? Dina ändringar och kommentarer i mallen försvinner, historiken finns kvar. <button class="sm" data-mrsy="1">Ja, återställ</button> <button class="sm" data-mrsn="1">Avbryt</button></p>`:(S.base&&S.base.length?`<button class="sm" data-mrs="1">Återställ mallen till importerat schema</button>`:""))+`<button class="sm" data-msched="1" style="margin-left:8px">Spara schemat som fil</button>`+`</div><div class="ex"><p class="hint">Säkerhetskopia av mall och historik</p><div class="row"><button class="sm" data-mexp="1">Exportera loggen</button><button class="sm" data-mimp="1">Importera schema eller logg</button><input type="file" id="mfile" accept=".json,.txt,.csv,application/json,text/plain" hidden></div><p id="mmsg" class="msg"></p></div><datalist id="exnames">`+[...new Set(Object.values(EXDB).flat())].map(n=>`<option value="${esc(n)}">`).join("")+`</datalist>`;
+ h+=`<div class="ex" style="margin-top:12px">`+(mrs?`<p class="hint">Återställ hela mallen till det schema du importerade? Dina ändringar och kommentarer i mallen försvinner, historiken finns kvar. <button class="sm" data-mrsy="1">Ja, återställ</button> <button class="sm" data-mrsn="1">Avbryt</button></p>`:(S.base&&S.base.length?`<button class="sm" data-mrs="1">Återställ mallen till importerat schema</button>`:""))+`<button class="sm" data-msched="1" style="margin-left:8px">Spara schemat som fil</button>`+`</div><div class="ex"><p class="hint">Säkerhetskopia av mall och historik</p><div class="row"><button class="sm" data-mexp="1">Exportera loggen</button><button class="sm" data-mimp="1">Importera schema eller logg</button><input type="file" id="mfile" accept=".json,.txt,.csv,application/json,text/plain" hidden></div><p id="mmsg" class="msg"></p></div><datalist id="exnames">`+[...allKnown().set].sort((a,b)=>a.localeCompare(b,"sv")).map(n=>`<option value="${esc(n)}">`).join("")+`</datalist>`;
  $("mall").innerHTML=h}
 async function doExport(){const m=$("mmsg")||$("msg");
  if(!window.claude){const out={app:"traningslogg",v:1,exported:new Date().toISOString(),plan:S.plan,history:S.history.map(h=>({id:h.id,ts:h.ts,date:h.date,p:h.p,pn:h.pn||"",e:h.e}))};
@@ -550,7 +567,7 @@ async function doImport(f){const m=$("mmsg");if(!f)return;
   mp=0;cur=0;save();renderMall();$("mmsg").textContent="Importerade schemat ("+r.plan.length+" pass)"+(r.json?" och "+n+" nya pass i historiken":"")+"."}
  catch(e){m.textContent=schedErr(e)}}
 function planToText(pl){return"// Träningsschema exporterat från Träningslogg\n"+pl.map(p=>"\n# "+p.n+(p.d?" | "+p.d:"")+"\n"+p.e.map(e=>{const g=[];e.r.forEach(r=>{const l=g[g.length-1];if(l&&l[1]===r)l[0]++;else g.push([1,r])});return e.n+" ; "+g.map(x=>x[0]+"x"+x[1]).join(", ")+(e.c?" ; "+e.c.replace(/\n/g," "):"")}).join("\n")).join("\n")+"\n"}
-function addEx(n){S.plan[mp].e.push({n,r:["8-12","8-12","8-12"]});madd=false;tchg();renderMall()}
+function addEx(n){n=canonName(n);if(!n)return;rememberCustom(n,mag||exGroups()[0]);S.plan[mp].e.push({n,r:["8-12","8-12","8-12"]});madd=false;tchg();renderMall()}
 document.addEventListener("click",ev=>{const t=ev.target.closest("button");if(!t||!S||view!=="mall")return;const d=t.dataset,P=S.plan,E=P[mp]&&P[mp].e;
  const R=()=>{tchg();renderMall()};
  if(d.mp!==undefined){mp=+d.mp;mdel="";mpd=false;madd=false;renderMall()}
@@ -583,10 +600,10 @@ let pendEx=-1,swp=-1,swg="",swList=[];
 function exHead(e,ei){
  let h=`<div class="hr"><h2>${esc(e.n)}</h2><span class="exa"><button class="sm" data-xu="${ei}" aria-label="Flytta upp"${ei===0?" disabled":""}>↑</button><button class="sm" data-xd="${ei}" aria-label="Flytta ner"${ei===draft().length-1?" disabled":""}>↓</button><button class="sm" data-sw="${ei}">Byt</button><button class="sm" data-rx="${ei}">Ta bort</button></span></div>`;
  if(pendEx===ei)h+=`<p class="hint">Ta bort övningen från det här passet? <button class="sm" data-rxy="${ei}">Ja, ta bort</button> <button class="sm" data-rxn="1">Avbryt</button></p>`;
- if(swp===ei){const cg=swg||groupOf(e.n)||Object.keys(EXDB)[0];swList=EXDB[cg].filter(n=>n!==e.n);
-  h+=`<div class="swp"><p class="hint">Byt ut övningen bara i det här passet. Muskelgrupp:</p><select id="swg">`+Object.keys(EXDB).map(g=>`<option${g===cg?" selected":""}>${esc(g)}</option>`).join("")+`</select><div class="row">`+swList.map((n,k)=>`<button class="sm" data-pk="${k}">${esc(n)}</button>`).join("")+`</div><div class="row"><input id="swc" placeholder="Egen övning"><button class="sm" data-pc="1">Använd</button><button class="sm" data-swx="1">Stäng</button></div></div>`}
+ if(swp===ei){const gs=exGroups(),cg=(gs.includes(swg)?swg:"")||groupOf(e.n)||gs[0];swList=exFor(cg).filter(n=>n!==e.n);
+  h+=`<div class="swp"><p class="hint">Byt ut övningen bara i det här passet. Muskelgrupp:</p><select id="swg">`+gs.map(g=>`<option${g===cg?" selected":""}>${esc(g)}</option>`).join("")+`</select><div class="row">`+swList.map((n,k)=>`<button class="sm" data-pk="${k}">${esc(n)}</button>`).join("")+`</div><div class="row"><input id="swc" list="exall" placeholder="Egen övning" autocomplete="off"><button class="sm" data-pc="1">Använd</button><button class="sm" data-swx="1">Stäng</button></div></div>`}
  return h}
-function doSwap(ei,name){const x=draft()[ei];if(!x||!name)return;x.n=name;x.pi=-1;x.c="";x.s=x.s.map((s,i)=>({g:s.g,w:sugWeight(name,i,x.u),r:"",ok:false}));swp=-1;save();render()}
+function doSwap(ei,name){const x=draft()[ei];name=canonName(name);if(!x||!name)return;rememberCustom(name,swg||groupOf(x.n));x.n=name;x.pi=-1;x.c="";x.s=x.s.map((s,i)=>({g:s.g,w:sugWeight(name,i,x.u),r:"",ok:false}));swp=-1;save();render()}
 let view="train",hx="",hm="w",pend=-1;
 const ML={w:"Max vikt (kg)",v:"Max volym per set (kg)",t:"Total volym per pass (kg)"};
 const nn=v=>parseFloat(String(v).replace(",","."))||0;
