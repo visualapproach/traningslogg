@@ -38,6 +38,7 @@ h1{font-size:22px;margin:16px 0 4px}
 .swp .row{flex-wrap:wrap;margin:8px 0 0}
 .swp input{flex:1;min-width:0;font:inherit;padding:8px;border:1px solid var(--ln);border-radius:8px;background:var(--sf);color:var(--ink)}
 .ex .hr{margin-bottom:4px}
+a.qm{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--ac);color:var(--ac);font-size:13px;font-weight:700;text-decoration:none;vertical-align:2px;margin-left:4px}a.qm:active{background:var(--ac);color:var(--acx)}
 .exa{display:flex;gap:4px;flex-wrap:nowrap}.exa .sm{padding:6px 9px;white-space:nowrap}.exa .sm:disabled{opacity:.35}
 .mi{font:inherit;padding:8px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--ink);min-width:0;flex:1}
 .mi.sr{width:72px;flex:none}
@@ -148,7 +149,7 @@ const PLAN=[];
 let S=null,cur=0,db=null,docRef=null,timer=null,saveT=null,app=null,hcol=null,saveP=Promise.resolve();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const APP_VERSION="1.13",APP_DATE="2026-12-15";
+const APP_VERSION="1.14",APP_DATE="2026-12-15";
 const topOf=r=>+String(r).split("-").pop();
 const LB=0.45359237,f2=v=>String(Math.round(v*100)/100);
 const pnum=v=>{const t=String(v).trim().replace(",",".");if(t===""||!/^\d*\.?\d+$/.test(t))return null;return+t};
@@ -489,6 +490,7 @@ function showFinished(h,pbs){let sets=0,vol=0;h.e.forEach(x=>x.s.forEach(y=>{set
  gdlg("Passet är sparat ✓",`<p><b>${esc(h.pn)}</b> · ${esc(h.date)}</p><table class="fst"><tr><td><b>${h.e.length}</b>övningar</td><td><b>${sets}</b>set</td><td><b>${fmt(vol)}</b>kg volym</td></tr></table>${pbs.length?`<p class="fpb">🏆 Nytt personbästa i ${pbs.map(n=>"<b>"+esc(n)+"</b>").join(", ")}</p>`:""}<p class="hint">Nästa pass: ${esc(S.plan[cur]?S.plan[cur].n:"")}</p>`,[{t:"OK",main:true}])}
 /* ---- dialoger, release notes ---- */
 const RELEASES=[
+ {v:"1.14",d:"2026-12-15",n:["Frågetecken vid varje övning som söker upp instruktionsfilmer på YouTube."]},
  {v:"1.13",d:"2026-12-15",n:["Egna övningar sparas och går att välja nästa gång, under sin muskelgrupp och under Egna övningar.","Skriver du en övning som redan finns, även med annan stor eller liten bokstav, används den befintliga så att statistiken hamnar rätt.","Förslag medan du skriver en egen övning."]},
  {v:"1.12",d:"2026-12-15",n:["Tydlig bekräftelse när du avslutar ett pass, med en sammanfattning. Appen går sedan till Historik."]},
  {v:"1.11",d:"2026-12-14",n:["Flytta övningar upp och ner med pilarna i Träna. Det gäller bara det pågående passet.","Vilotimern startar inte efter det sista setet i passet och stängs när du avslutar passet.","Första start: välj mellan att öppna en schemafil eller börja med en tom mall."]},
@@ -598,11 +600,15 @@ document.addEventListener("input",ev=>{const i=ev.target.dataset;if(!S||view!=="
  else if(i.mf){const e=S.plan[mp].e[+i.mi];if(!e)return;const v=ev.target.value;if(i.mf==="n")e.n=v;else if(i.mf==="c")e.c=v;else if(i.mf==="r")e.r[+i.k]=v;tchg()}});
 let pendEx=-1,swp=-1,swg="",swList=[];
 function exHead(e,ei){
- let h=`<div class="hr"><h2>${esc(e.n)}</h2><span class="exa"><button class="sm" data-xu="${ei}" aria-label="Flytta upp"${ei===0?" disabled":""}>↑</button><button class="sm" data-xd="${ei}" aria-label="Flytta ner"${ei===draft().length-1?" disabled":""}>↓</button><button class="sm" data-sw="${ei}">Byt</button><button class="sm" data-rx="${ei}">Ta bort</button></span></div>`;
+ let h=`<div class="hr"><h2>${esc(e.n)} <a class="qm" href="${ytUrl(e.n)}" target="_blank" rel="noopener" aria-label="Visa hur ${esc(e.n)} utförs" title="Visa hur övningen utförs">?</a></h2><span class="exa"><button class="sm" data-xu="${ei}" aria-label="Flytta upp"${ei===0?" disabled":""}>↑</button><button class="sm" data-xd="${ei}" aria-label="Flytta ner"${ei===draft().length-1?" disabled":""}>↓</button><button class="sm" data-sw="${ei}">Byt</button><button class="sm" data-rx="${ei}">Ta bort</button></span></div>`;
  if(pendEx===ei)h+=`<p class="hint">Ta bort övningen från det här passet? <button class="sm" data-rxy="${ei}">Ja, ta bort</button> <button class="sm" data-rxn="1">Avbryt</button></p>`;
  if(swp===ei){const gs=exGroups(),cg=(gs.includes(swg)?swg:"")||groupOf(e.n)||gs[0];swList=exFor(cg).filter(n=>n!==e.n);
   h+=`<div class="swp"><p class="hint">Byt ut övningen bara i det här passet. Muskelgrupp:</p><select id="swg">`+gs.map(g=>`<option${g===cg?" selected":""}>${esc(g)}</option>`).join("")+`</select><div class="row">`+swList.map((n,k)=>`<button class="sm" data-pk="${k}">${esc(n)}</button>`).join("")+`</div><div class="row"><input id="swc" list="exall" placeholder="Egen övning" autocomplete="off"><button class="sm" data-pc="1">Använd</button><button class="sm" data-swx="1">Stäng</button></div></div>`}
  return h}
+function ytUrl(n){return"https://www.youtube.com/results?search_query="+encodeURIComponent(n+" övning teknik")}
+document.addEventListener("click",async ev=>{const a=ev.target.closest("a.qm");if(!a||!window.claude)return;ev.preventDefault();
+ let w=null;try{w=window.open(a.href,"_blank");if(w)w.opener=null}catch(e){}
+ if(!w){let ok=false;try{await navigator.clipboard.writeText(a.href);ok=true}catch(e){}$("msg").textContent=ok?"Länken till YouTube är kopierad. Klistra in den i webbläsaren.":"Öppna: "+a.href}});
 function doSwap(ei,name){const x=draft()[ei];name=canonName(name);if(!x||!name)return;rememberCustom(name,swg||groupOf(x.n));x.n=name;x.pi=-1;x.c="";x.s=x.s.map((s,i)=>({g:s.g,w:sugWeight(name,i,x.u),r:"",ok:false}));swp=-1;save();render()}
 let view="train",hx="",hm="w",pend=-1;
 const ML={w:"Max vikt (kg)",v:"Max volym per set (kg)",t:"Total volym per pass (kg)"};
