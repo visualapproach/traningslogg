@@ -38,6 +38,7 @@ h1{font-size:22px;margin:16px 0 4px}
 .swp .row{flex-wrap:wrap;margin:8px 0 0}
 .swp input{flex:1;min-width:0;font:inherit;padding:8px;border:1px solid var(--ln);border-radius:8px;background:var(--sf);color:var(--ink)}
 .ex .hr{margin-bottom:4px}
+#startbar{margin:0 0 12px}.stb{width:100%;padding:14px;font-size:17px}.stt{margin:0}.sth{display:flex;justify-content:space-between;align-items:center;gap:8px}#list.locked .set,#list.locked .cm,#list.locked .row,#list.locked .exa,#list.locked .nxb{opacity:.45}
 a.qm{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;border:1.5px solid var(--ac);color:var(--ac);font-size:13px;font-weight:700;text-decoration:none;vertical-align:2px;margin-left:4px}a.qm:active{background:var(--ac);color:var(--acx)}
 .exa{display:flex;gap:4px;flex-wrap:nowrap}.exa .sm{padding:6px 9px;white-space:nowrap}.exa .sm:disabled{opacity:.35}
 .mi{font:inherit;padding:8px;border:1px solid var(--ln);border-radius:8px;background:var(--bg);color:var(--ink);min-width:0;flex:1}
@@ -133,6 +134,7 @@ select{font:inherit;padding:9px 8px;border:1px solid var(--ln);border-radius:8px
 <div id="train">
 <p class="sub" id="sub"></p>
 <div class="tabs" id="tabs"></div>
+<div id="startbar"></div>
 <div id="list"></div>
 <button class="fin" id="fin">Avsluta pass</button>
 <p class="msg" id="msg"></p>
@@ -152,7 +154,7 @@ const PLAN=[];
 let S=null,cur=0,db=null,docRef=null,timer=null,saveT=null,app=null,hcol=null,saveP=Promise.resolve();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const APP_VERSION="1.15",APP_DATE="2026-12-18";
+const APP_VERSION="1.17",APP_DATE="2026-12-21";
 const topOf=r=>+String(r).split("-").pop();
 const LB=0.45359237,f2=v=>String(Math.round(v*100)/100);
 const pnum=v=>{const t=String(v).trim().replace(",",".");if(t===""||!/^\d*\.?\d+$/.test(t))return null;return+t};
@@ -215,7 +217,7 @@ function backedUp(){S.lastBackup=Date.now();S.backupSnooze=0;save();showBackup()
 function keepFocus(fn){const a=document.activeElement,inList=a&&a.closest&&a.closest("#list");if(!inList)return fn();
  const sel=["f","e","s","c","note"].map(k=>a.dataset[k]!==undefined?`[data-${k}="${a.dataset[k]}"]`:"").join(""),st=a.selectionStart,en=a.selectionEnd,y=scrollY;fn();
  const b=sel&&document.querySelector("#list "+(a.tagName.toLowerCase())+sel);if(b){b.focus({preventScroll:true});try{b.setSelectionRange(st,en)}catch(e){}scrollTo(0,y)}}
-function render(){return keepFocus(()=>{render0();fillExAll();$("list").insertAdjacentHTML("beforeend",addBlock())})}
+function render(){return keepFocus(()=>{render0();fillExAll();$("list").insertAdjacentHTML("beforeend",addBlock());startBar()})}
 function render0(){showBackup();
  const sg=suggested();
  $("sub").textContent="Föreslaget pass: "+S.plan[sg].n+(S.plan[sg].d?" ("+S.plan[sg].d+")":"");
@@ -240,7 +242,7 @@ function sched(ms){clearTimeout(flushT);flushT=setTimeout(sync,ms||400)}
 function rememberCur(){try{localStorage.setItem("tlogcur",JSON.stringify({c:cur,t:Date.now()}))}catch(e){}}
 function restoreCur(){let c=suggested();try{const o=JSON.parse(localStorage.getItem("tlogcur")||"null");if(o&&S.plan[o.c]&&Date.now()-o.t<4*3600e3)c=o.c}catch(e){}return c}
 function save(){Q.app=true;lsave();qsave();rememberCur();status();sched(400)}
-function hbody(h){return{ts:h.ts,date:h.date,p:h.p,pn:h.pn||"",e:h.e}}
+function hbody(h){return{ts:h.ts,date:h.date,p:h.p,pn:h.pn||"",e:h.e,start:h.start||null,end:h.end||null}}
 function hput(h){if(!h.id){save();return}Q.h[h.id]="s";lsave();qsave();status();sched(400)}
 function hdel(h){if(!h.id){save();return}Q.h[h.id]="d";lsave();qsave();status();sched(400)}
 async function connect(){if(app)return true;
@@ -366,7 +368,7 @@ async function onboardFile(f){const m=$("onbmsg");if(!f)return;
  catch(e){m.textContent=schedErr(e)}}
 async function importHistory(list,plan){const have=new Set(S.history.map(h=>h.id));let n=0;
  list.forEach((h,i)=>{if(!h||!Array.isArray(h.e))return;const ts=+h.ts||Date.now()+i;
-  const x={ts,date:String(h.date||""),p:(typeof h.p==="number"&&h.p<plan.length)?h.p:-1,pn:String(h.pn||""),
+  const x={ts,date:String(h.date||""),p:(typeof h.p==="number"&&h.p<plan.length)?h.p:-1,pn:String(h.pn||""),start:+h.start||null,end:+h.end||null,
    e:h.e.filter(q=>q&&typeof q.n==="string"&&Array.isArray(q.s)).map(q=>{const o={n:q.n,s:q.s.map(y=>({w:String((y&&y.w)??""),r:String((y&&y.r)??""),g:String((y&&y.g)??"")}))};if(q.c)o.c=String(q.c);if(q.note)o.note=String(q.note);return o})};
   x.id=String(h.id||"h"+ts.toString(36)+i).replace(/[^A-Za-z0-9_.~:@+-]/g,"");
   if(!x.id||have.has(x.id)||!x.e.length)return;have.add(x.id);S.history.push(x);hput(x);n++});
@@ -383,12 +385,13 @@ function repData(per){const H=S.history.slice().sort((a,b)=>(a.ts||0)-(b.ts||0))
  H.forEach(h=>{const ents=h.e.map(e=>{const b=best[e.n]||(best[e.n]={w:0,v:0,seen:false});let pw=false,pv=false;
    const sets=e.s.map(y=>{const w=nn(y.w),v=w*nn(y.r);let p="";if(b.seen&&w>b.w){pw=true;p+="w"}if(b.seen&&v>b.v){pv=true;p+="v"}if(w>b.w)b.w=w;if(v>b.v)b.v=v;return{w:y.w,r:y.r,g:y.g,p}});
    b.seen=true;return{n:e.n,s:sets,c:e.c||"",note:e.note||"",pw,pv}});
-  if(keep.has(h.id))out.push({date:h.date,pn:(S.plan[h.p]&&S.plan[h.p].n)||h.pn||"Pass",e:ents})});
+  if(keep.has(h.id))out.push({date:h.date,pn:(S.plan[h.p]&&S.plan[h.p].n)||h.pn||"Pass",e:ents,start:h.start||null,end:h.end||null})});
  return out}
 function repSummary(d,per){if(!d.length)return"";const a=d[0].date,b=d[d.length-1].date,recs=[];
  d.forEach(h=>h.e.forEach(e=>{if(e.pw){const m=Math.max(...e.s.map(y=>nn(y.w)));recs.push(e.n+" "+fmt(m)+" kg")}}));
  return"Träningsrapport "+(a===b?a:a+" – "+b)+": "+d.length+" pass."+(recs.length?" Nya rekord: "+[...new Set(recs)].join(", ")+".":"")+"\nÖppna den bifogade filen i en webbläsare för att se historik och grafer."}
 function repBuild(D,hx,hm,live){
+ const tsp=p=>{const f=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")},m=Math.max(0,Math.round((p.end-p.start)/60000));return f(p.start)+"–"+f(p.end)+" ("+(m>=60?Math.floor(m/60)+"h "+m%60+"m":m+"m")+")"};
  const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  const nn=v=>parseFloat(String(v).replace(",","."))||0,fmt=v=>(Math.round(v*100)/100).toLocaleString("sv-SE");
  const ML={w:"Max vikt (kg)",v:"Max volym per set (kg)",t:"Total volym per pass (kg)"};
@@ -406,7 +409,7 @@ function repBuild(D,hx,hm,live){
  const recs=Object.keys(by).sort((a,b)=>a.localeCompare(b,"sv")).map(n=>{const r=by[n];return`<li><b>${esc(n)}</b>: ${[r.w?"max vikt "+fmt(r.w)+" kg":"",r.v?"max volym per set "+fmt(r.v)+" kg":""].filter(Boolean).join(" · ")} <span class="c">(${r.n} ${r.n===1?"rekord":"rekord"}, senast ${esc(r.d)})</span></li>`});
  let o=`<div class="card"><table class="stats" role="presentation"><tr><td><b>${D.h.length}</b>pass</td><td><b>${nrec}</b>rekord</td><td><b>${ns.length}</b>övningar</td></tr></table>${recs.length?`<h3>Nya personbästa</h3><ul class="recs">${recs.join("")}</ul>`:""}</div>`;
  o+=`<h2>Genomförda pass</h2>`;
- for(let i=D.h.length-1;i>=0;i--){const p=D.h[i];o+=`<div class="card"><h3>${esc(p.date)} · ${esc(p.pn)}</h3>`+p.e.map(e=>`<div class="ex"><b>${esc(e.n)}</b>${e.pw||e.pv?' <span class="pb">PB</span>':""}<div class="sets">${e.s.map(y=>`<span class="${y.p?"p":""}">${esc((y.w!==""&&!isNaN(nn(y.w))&&y.w!=null?fmt(nn(y.w)):(y.w||"?"))+" kg × "+(y.r||"?"))}</span>`).join(" ")}</div>${e.c?`<div class="c">Kommentar: ${esc(e.c)}</div>`:""}${e.note?`<div class="nt">Anteckning: ${esc(e.note)}</div>`:""}</div>`).join("")+`</div>`}
+ for(let i=D.h.length-1;i>=0;i--){const p=D.h[i];o+=`<div class="card"><h3>${esc(p.date)} · ${esc(p.pn)}${p.start&&p.end?` <span class="c" style="font-weight:400">${esc(tsp(p))}</span>`:""}</h3>`+p.e.map(e=>`<div class="ex"><b>${esc(e.n)}</b>${e.pw||e.pv?' <span class="pb">PB</span>':""}<div class="sets">${e.s.map(y=>`<span class="${y.p?"p":""}">${esc((y.w!==""&&!isNaN(nn(y.w))&&y.w!=null?fmt(nn(y.w)):(y.w||"?"))+" kg × "+(y.r||"?"))}</span>`).join(" ")}</div>${e.c?`<div class="c">Kommentar: ${esc(e.c)}</div>`:""}${e.note?`<div class="nt">Anteckning: ${esc(e.note)}</div>`:""}</div>`).join("")+`</div>`}
  if(ns.length){
   if(live)o+=`<h2>Utveckling</h2><div class="card"><select id="sel">${ns.map(n=>`<option${n===hx?" selected":""}>${esc(n)}</option>`).join("")}</select><div class="btns">${["w","v","t"].map(m=>`<button data-m="${m}" class="${hm===m?"on":""}">${ML[m]}</button>`).join("")}</div>${chart(hx,hm)}</div>`;
   else o+=`<h2>Utveckling (max vikt per pass)</h2>`+ns.map(n=>`<div class="card"><h3>${esc(n)}</h3>${chart(n,"w")}</div>`).join("");}
@@ -487,12 +490,14 @@ function stopTimer(){clearInterval(timer);timer=null;$("tm").classList.remove("s
 function finishPass(){grab();stopTimer();const dr=draft();const e=dr.map(x=>{const o={n:x.n,s:x.s.filter(y=>y.ok).map(y=>({w:y.w,r:y.r,g:y.g}))};if(x.c)o.c=x.c;if(x.note&&x.note.trim())o.note=x.note.trim();return o}).filter(x=>x.s.length);openNotes.clear();
  if(!e.length){$("msg").textContent="Logga minst ett set med Klart först.";return}
  const pbs=e.filter(x=>{const h=histMax(x.n);if(!h.mw&&!h.mv)return false;return x.s.some(y=>{const w=nn(y.w),v=w*nn(y.r);return w>h.mw||v>h.mv})}).map(x=>x.n);
- const hi={id:"h"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),ts:Date.now(),date:new Date().toISOString().slice(0,10),p:cur,pn:S.plan[cur].n,e};S.history.push(hi);hput(hi);delete S.drafts[cur];cur=suggested();rememberCur();
+ const hi={id:"h"+Date.now().toString(36)+Math.random().toString(36).slice(2,5),ts:Date.now(),date:new Date().toISOString().slice(0,10),p:cur,pn:S.plan[cur].n,e,start:starts()[cur]||null,end:Date.now()};S.history.push(hi);hput(hi);delete S.drafts[cur];delete starts()[cur];cur=suggested();rememberCur();
  $("msg").textContent="";save();render();setView("hist");scrollTo(0,0);showFinished(hi,pbs)}
 function showFinished(h,pbs){let sets=0,vol=0;h.e.forEach(x=>x.s.forEach(y=>{sets++;vol+=nn(y.w)*nn(y.r)}));
- gdlg("Passet är sparat ✓",`<p><b>${esc(h.pn)}</b> · ${esc(h.date)}</p><table class="fst"><tr><td><b>${h.e.length}</b>övningar</td><td><b>${sets}</b>set</td><td><b>${fmt(vol)}</b>kg volym</td></tr></table>${pbs.length?`<p class="fpb">🏆 Nytt personbästa i ${pbs.map(n=>"<b>"+esc(n)+"</b>").join(", ")}</p>`:""}<p class="hint">Nästa pass: ${esc(S.plan[cur]?S.plan[cur].n:"")}</p>`,[{t:"OK",main:true}])}
+ gdlg("Passet är sparat ✓",`<p><b>${esc(h.pn)}</b> · ${esc(h.date)}${h.end?`<br><span class="hint">${esc(timeSpan(h))}</span>`:""}</p><table class="fst"><tr><td><b>${h.e.length}</b>övningar</td><td><b>${sets}</b>set</td><td><b>${fmt(vol)}</b>kg volym</td></tr></table>${pbs.length?`<p class="fpb">🏆 Nytt personbästa i ${pbs.map(n=>"<b>"+esc(n)+"</b>").join(", ")}</p>`:""}<p class="hint">Nästa pass: ${esc(S.plan[cur]?S.plan[cur].n:"")}</p>`,[{t:"OK",main:true}])}
 /* ---- dialoger, release notes ---- */
 const RELEASES=[
+ {v:"1.17",d:"2026-12-21",n:["Knappen Ångra start om du startat ett pass av misstag."]},
+ {v:"1.16",d:"2026-12-21",n:["Ny knapp Starta pass. Övningarna är låsta tills passet är startat.","Start- och sluttid samt passets längd sparas och visas i Historik, i bekräftelsen och i rapporten, t.ex. 09:00–10:30 (1h 30m)."]},
  {v:"1.15",d:"2026-12-18",n:["Delaknapp bredvid versionsnumret som visar en QR-kod till appen, så att kompisar enkelt kan öppna den."]},
  {v:"1.14",d:"2026-12-15",n:["Frågetecken vid varje övning som söker upp instruktionsfilmer på YouTube."]},
  {v:"1.13",d:"2026-12-15",n:["Egna övningar sparas och går att välja nästa gång, under sin muskelgrupp och under Egna övningar.","Skriver du en övning som redan finns, även med annan stor eller liten bokstav, används den befintliga så att statistiken hamnar rätt.","Förslag medan du skriver en egen övning."]},
@@ -535,6 +540,23 @@ document.addEventListener("click",ev=>{const t=ev.target.closest("button");if(!t
  else if(d.nxc)addExercise(($("nxc")||{}).value)});
 document.addEventListener("change",ev=>{if(ev.target.id==="nxg"){nxG=ev.target.value;render()}});
 document.addEventListener("keydown",ev=>{if(ev.key==="Enter"&&ev.target.id==="nxc"){ev.preventDefault();addExercise(ev.target.value)}});
+/* ---- starta pass ---- */
+function starts(){if(!S)return{};S.settings=S.settings||{};return S.settings.starts||(S.settings.starts={})}
+function isStarted(i){if(starts()[i])return true;const d=S.drafts&&S.drafts[i];return!!(Array.isArray(d)&&d.some(x=>x.s.some(y=>y.ok)))}
+const hm2=t=>{const d=new Date(t);return String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0")};
+function durTxt(ms){const m=Math.max(0,Math.round(ms/60000)),h=Math.floor(m/60),r=m%60;return h?h+"h "+r+"m":r+"m"}
+function timeSpan(h){if(!h||!h.end)return"";return h.start?hm2(h.start)+"–"+hm2(h.end)+" ("+durTxt(h.end-h.start)+")":"slut "+hm2(h.end)}
+function startBar(){const el=$("startbar");if(!el)return;const st=isStarted(cur),t=starts()[cur];
+ el.innerHTML=st?`<div class="sth">${t?`<p class="msg stt">Startat ${hm2(t)} · pågått ${durTxt(Date.now()-t)}</p>`:`<p class="msg stt">Passet pågår</p>`}<button class="sm" data-unstart="1">Ångra start</button></div>`:`<button class="go stb" data-start="1">Starta pass</button><p class="hint" style="text-align:center;margin:6px 0 0">Starta passet för att kunna fylla i vikter och reps.</p>`;
+ $("fin").hidden=!st;const L=$("list");L.classList.toggle("locked",!st);
+ if(!st)L.querySelectorAll("input,textarea,button").forEach(x=>{x.disabled=true});}
+function startPass(){starts()[cur]=Date.now();save();render();$("msg").textContent=""}
+function undoStart(){grab();const d=S.drafts[cur]||[];let ok=0,typed=0;d.forEach(x=>x.s.forEach(y=>{if(y.ok)ok++;if(y.r!==""||y.ok)typed++}));
+ const go=()=>{delete starts()[cur];delete S.drafts[cur];stopTimer();openNotes.clear();save();render();$("msg").textContent="Starten är ångrad."};
+ if(!typed&&!d.some(x=>x.note)){go();return}
+ gdlg("Ångra start?",`<p>Det du har fyllt i för passet nollställs${ok?", även "+ok+" klarmarkerade set":""}. Inget sparas i loggen.</p>`,[{t:"Avbryt"},{t:"Ångra start",main:true,warn:true,f:go}])}
+document.addEventListener("click",ev=>{if(ev.target.closest("[data-start]"))startPass();else if(ev.target.closest("[data-unstart]"))undoStart()});
+setInterval(()=>{if(S&&view==="train"&&starts()[cur]){const p=document.querySelector("#startbar .stt");if(p)p.textContent="Startat "+hm2(starts()[cur])+" · pågått "+durTxt(Date.now()-starts()[cur])}},30000);
 function finishCheck(){grab();$("msg").textContent="";const dr=draft();let open=0,done=0;const exs=new Set();
  dr.forEach((x,i)=>x.s.forEach(y=>{if(y.ok)done++;else{open++;exs.add(i)}}));
  if(!done){$("msg").textContent="Logga minst ett set med Klart först.";return}
@@ -547,7 +569,7 @@ function finishCheck(){grab();$("msg").textContent="";const dr=draft();let open=
 let mp=0,mdel="",mpd=false,madd=false,mag="",mrs=false,maList=[];
 function tchg(){const d=S.drafts[mp];if(d&&!d.some(x=>x.s.some(s=>s.ok)))delete S.drafts[mp];save()}
 function deletePass(k){const gn=S.plan[k].n;S.plan.splice(k,1);S.history.forEach(h=>{if(h.p===k){h.pn=gn;h.p=-1;hput(h)}else if(h.p>k){h.p--;hput(h)}});
- const nd={};Object.keys(S.drafts).forEach(key=>{const i=+key;if(i===k)return;nd[i>k?i-1:i]=S.drafts[key]});S.drafts=nd;
+ const nd={};Object.keys(S.drafts).forEach(key=>{const i=+key;if(i===k)return;nd[i>k?i-1:i]=S.drafts[key]});S.drafts=nd;{const st=starts(),ns={};Object.keys(st).forEach(key=>{const i=+key;if(i===k)return;ns[i>k?i-1:i]=st[key]});S.settings.starts=ns}
  if(cur>=S.plan.length)cur=Math.max(0,S.plan.length-1);mp=Math.max(0,Math.min(mp,S.plan.length-1));mpd=false;save();renderMall()}
 function renderMall(){
  const P=S.plan;if(mp>=P.length)mp=P.length-1;const p=P[mp];
@@ -561,12 +583,12 @@ function renderMall(){
  h+=`<div class="ex" style="margin-top:12px">`+(mrs?`<p class="hint">Återställ hela mallen till det schema du importerade? Dina ändringar och kommentarer i mallen försvinner, historiken finns kvar. <button class="sm" data-mrsy="1">Ja, återställ</button> <button class="sm" data-mrsn="1">Avbryt</button></p>`:(S.base&&S.base.length?`<button class="sm" data-mrs="1">Återställ mallen till importerat schema</button>`:""))+`<button class="sm" data-msched="1" style="margin-left:8px">Spara schemat som fil</button>`+`</div><div class="ex"><p class="hint">Säkerhetskopia av mall och historik</p><div class="row"><button class="sm" data-mexp="1">Exportera loggen</button><button class="sm" data-mimp="1">Importera schema eller logg</button><input type="file" id="mfile" accept=".json,.txt,.csv,application/json,text/plain" hidden></div><p id="mmsg" class="msg"></p></div><datalist id="exnames">`+[...allKnown().set].sort((a,b)=>a.localeCompare(b,"sv")).map(n=>`<option value="${esc(n)}">`).join("")+`</datalist>`;
  $("mall").innerHTML=h}
 async function doExport(){const m=$("mmsg")||$("msg");
- if(!window.claude){const out={app:"traningslogg",v:1,exported:new Date().toISOString(),plan:S.plan,history:S.history.map(h=>({id:h.id,ts:h.ts,date:h.date,p:h.p,pn:h.pn||"",e:h.e}))};
+ if(!window.claude){const out={app:"traningslogg",v:1,exported:new Date().toISOString(),plan:S.plan,history:S.history.map(h=>({id:h.id,ts:h.ts,date:h.date,p:h.p,pn:h.pn||"",e:h.e,start:h.start||null,end:h.end||null}))};
   const fn="traningslogg-"+new Date().toISOString().slice(0,10)+".json";
   try{const f=new File([JSON.stringify(out,null,1)],fn,{type:"application/json"});
    if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:"Träningslogg"});m.textContent="Exporterad.";backedUp();return}catch(e){if(e&&e.name==="AbortError"){m.textContent="Exporten avbröts.";return}}}
    const a=document.createElement("a");a.href=URL.createObjectURL(f);a.download=fn;document.body.appendChild(a);a.click();a.remove();m.textContent="Exporterad.";backedUp()}catch(e){m.textContent="Exporten misslyckades."}return}
- const out={app:"traningslogg",v:1,exported:new Date().toISOString(),plan:S.plan,history:S.history.map(h=>({id:h.id,ts:h.ts,date:h.date,p:h.p,pn:h.pn||"",e:h.e}))};
+ const out={app:"traningslogg",v:1,exported:new Date().toISOString(),plan:S.plan,history:S.history.map(h=>({id:h.id,ts:h.ts,date:h.date,p:h.p,pn:h.pn||"",e:h.e,start:h.start||null,end:h.end||null}))};
  try{const dl=await claude.use("downloads");if(!dl){m.textContent="Export fungerar inte här just nu.";return}
   await dl.save({filename:"traningslogg-"+new Date().toISOString().slice(0,10)+".json",data:JSON.stringify(out,null,1)});m.textContent="Exporterad."}
  catch(e){m.textContent="Exporten avbröts eller misslyckades."}}
@@ -639,7 +661,7 @@ function renderHist(){
  if(!ns.includes(hx))hx=ns[0];
  const rs=repSet();let h=`<div class="ex rep"><div class="row"><button class="go rb" data-rep="1">Skicka rapport till tränare</button><button class="sm" data-repset="1">${rs?"Ändra":"Inställningar"}</button></div><p class="hint" style="margin:8px 0 0">${rs?esc(RP[rs.per]+" · "+RM[rs.m]+(rs.to?" till "+rs.to:"")):"Första gången väljer du hur och till vem rapporten ska skickas."}</p><p class="msg" id="rmsg"></p></div>`;h+='<h2 class="hh">Utveckling</h2><div class="row"><select id="hsel">'+ns.map(n=>`<option${n===hx?" selected":""}>${esc(n)}</option>`).join("")+'</select></div><div class="row">'+["w","v","t"].map(m=>`<button class="sm${hm===m?" on":""}" data-hm="${m}">${ML[m]}</button>`).join("")+'</div><div class="ex">'+chart(hx)+'</div><h2 class="hh">Genomförda pass</h2>';
  for(let i=S.history.length-1;i>=0;i--){const p=S.history[i],pl=S.plan[p.p];
-  h+=`<div class="ex"><div class="hr"><b>${esc(p.date)} · ${esc(pl?pl.n:(p.pn||"Pass"))}</b>`+(pend===i?`<span>Ta bort passet? <button class="sm" data-hdy="${i}">Ja, ta bort</button> <button class="sm" data-hdn="1">Avbryt</button></span>`:`<button class="sm" data-hd="${i}">Ta bort</button>`)+`</div>`+p.e.map(e=>`<p class="hint"><b>${esc(e.n)}</b>: ${e.s.map(y=>esc((y.w||"?")+"×"+(y.r||"?"))).join(", ")}${e.c?`<br>Kommentar: ${esc(e.c)}`:""}${e.note?`<br><span class="hn">Anteckning: ${esc(e.note)}</span>`:""}</p>`).join("")+`</div>`}
+  h+=`<div class="ex"><div class="hr"><b>${esc(p.date)} · ${esc(pl?pl.n:(p.pn||"Pass"))}${p.end?`<span class="hint" style="display:block;font-weight:400;margin:2px 0 0">${esc(timeSpan(p))}</span>`:""}</b>`+(pend===i?`<span>Ta bort passet? <button class="sm" data-hdy="${i}">Ja, ta bort</button> <button class="sm" data-hdn="1">Avbryt</button></span>`:`<button class="sm" data-hd="${i}">Ta bort</button>`)+`</div>`+p.e.map(e=>`<p class="hint"><b>${esc(e.n)}</b>: ${e.s.map(y=>esc((y.w||"?")+"×"+(y.r||"?"))).join(", ")}${e.c?`<br>Kommentar: ${esc(e.c)}`:""}${e.note?`<br><span class="hn">Anteckning: ${esc(e.note)}</span>`:""}</p>`).join("")+`</div>`}
  h+=`<button class="sm hall" data-hall="1">Ta bort all historik</button>`;
  $("hist").innerHTML=h}
 function setView(v){view=v;setTimeout(showBackup,0);$("train").hidden=v!=="train";$("hist").hidden=v!=="hist";document.body.classList.toggle("wide",v!=="train");$("mall").hidden=v!=="mall";
