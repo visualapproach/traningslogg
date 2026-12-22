@@ -154,7 +154,7 @@ const PLAN=[];
 let S=null,cur=0,db=null,docRef=null,timer=null,saveT=null,app=null,hcol=null,saveP=Promise.resolve();
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-const APP_VERSION="1.17",APP_DATE="2026-12-21";
+const APP_VERSION="1.18",APP_DATE="2026-12-22";
 const topOf=r=>+String(r).split("-").pop();
 const LB=0.45359237,f2=v=>String(Math.round(v*100)/100);
 const pnum=v=>{const t=String(v).trim().replace(",",".");if(t===""||!/^\d*\.?\d+$/.test(t))return null;return+t};
@@ -496,6 +496,7 @@ function showFinished(h,pbs){let sets=0,vol=0;h.e.forEach(x=>x.s.forEach(y=>{set
  gdlg("Passet är sparat ✓",`<p><b>${esc(h.pn)}</b> · ${esc(h.date)}${h.end?`<br><span class="hint">${esc(timeSpan(h))}</span>`:""}</p><table class="fst"><tr><td><b>${h.e.length}</b>övningar</td><td><b>${sets}</b>set</td><td><b>${fmt(vol)}</b>kg volym</td></tr></table>${pbs.length?`<p class="fpb">🏆 Nytt personbästa i ${pbs.map(n=>"<b>"+esc(n)+"</b>").join(", ")}</p>`:""}<p class="hint">Nästa pass: ${esc(S.plan[cur]?S.plan[cur].n:"")}</p>`,[{t:"OK",main:true}])}
 /* ---- dialoger, release notes ---- */
 const RELEASES=[
+ {v:"1.18",d:"2026-12-22",n:["Skydd mot iPhones \"Skaka för att ångra\": väljer du Ångra av misstag återställs det du skrivit."]},
  {v:"1.17",d:"2026-12-21",n:["Knappen Ångra start om du startat ett pass av misstag."]},
  {v:"1.16",d:"2026-12-21",n:["Ny knapp Starta pass. Övningarna är låsta tills passet är startat.","Start- och sluttid samt passets längd sparas och visas i Historik, i bekräftelsen och i rapporten, t.ex. 09:00–10:30 (1h 30m)."]},
  {v:"1.15",d:"2026-12-18",n:["Delaknapp bredvid versionsnumret som visar en QR-kod till appen, så att kompisar enkelt kan öppna den."]},
@@ -557,6 +558,15 @@ function undoStart(){grab();const d=S.drafts[cur]||[];let ok=0,typed=0;d.forEach
  gdlg("Ångra start?",`<p>Det du har fyllt i för passet nollställs${ok?", även "+ok+" klarmarkerade set":""}. Inget sparas i loggen.</p>`,[{t:"Avbryt"},{t:"Ångra start",main:true,warn:true,f:go}])}
 document.addEventListener("click",ev=>{if(ev.target.closest("[data-start]"))startPass();else if(ev.target.closest("[data-unstart]"))undoStart()});
 setInterval(()=>{if(S&&view==="train"&&starts()[cur]){const p=document.querySelector("#startbar .stt");if(p)p.textContent="Startat "+hm2(starts()[cur])+" · pågått "+durTxt(Date.now()-starts()[cur])}},30000);
+/* iPhone "Skaka för att ångra": stoppa ångra/gör om i appens fält och återställ värdet från sparad data */
+function storedVal(el){const d=el.dataset;try{
+ if(d.f!==undefined){const x=draft()[+d.e];const v=x.s[+d.s][d.f];return d.f==="w"?showW(v,x.u):v}
+ if(d.note!==undefined)return draft()[+d.note].note||"";
+ if(d.c!==undefined&&el.closest("#list"))return draft()[+d.c].c||"";
+ if(d.mn)return S.plan[mp][d.mn]||"";
+ if(d.mf){const e=S.plan[mp].e[+d.mi];return d.mf==="r"?e.r[+d.k]:(e[d.mf]||"")}}catch(e){}return null}
+document.addEventListener("beforeinput",ev=>{if(/^history/.test(ev.inputType||"")){ev.preventDefault()}},true);
+document.addEventListener("input",ev=>{if(!/^history/.test(ev.inputType||""))return;const v=storedVal(ev.target);if(v!==null){ev.target.value=v;ev.stopImmediatePropagation()}},true);
 function finishCheck(){grab();$("msg").textContent="";const dr=draft();let open=0,done=0;const exs=new Set();
  dr.forEach((x,i)=>x.s.forEach(y=>{if(y.ok)done++;else{open++;exs.add(i)}}));
  if(!done){$("msg").textContent="Logga minst ett set med Klart först.";return}
